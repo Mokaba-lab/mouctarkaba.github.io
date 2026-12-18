@@ -358,6 +358,7 @@ function decimal(n, d) { var s = n.toFixed(d); return PAGE_EN ? s : s.replace('.
   var SIMULT = 0.7, MARGIN = 1.25, COSPHI = 0.8;
   var INV_SIZES = [0.5, 1, 1.5, 2, 3, 3.5, 5, 6, 8, 10, 12, 15, 20, 25, 30];
   var EMAIL = 'mocktarkba@gmail.com';
+  var WHATSAPP = '224628897331';   // indicatif +224 sans le « + » ni les espaces, format wa.me
 
   var PRESETS = [
     { n: tr('Ampoule LED', 'LED bulb'), w: 10, h: 6 },
@@ -502,9 +503,16 @@ function decimal(n, d) { var s = n.toFixed(d); return PAGE_EN ? s : s.replace('.
         tr('- Batteries : ', '- Batteries: ') + fmt(result.bat, 1) + ' kWh (≈ ' + result.ah + tr(' Ah en ', ' Ah at ') + result.volt + ' V)',
         tr('- Onduleur : ', '- Inverter: ') + (result.kva ? fmt(result.kva, result.kva % 1 ? 1 : 0) + ' kVA' : tr('plus de 30 kVA', 'over 30 kVA')));
     }
-    lines.push('', tr('Lieu du projet : ', 'Project location: '), tr('Téléphone : ', 'Phone: '));
+    lines.push('', tr('Lieu du projet : ', 'Project location: '));
+    // E-mail : on demande aussi le téléphone ; WhatsApp le fournit déjà
+    var mail = lines.concat(tr('Téléphone : ', 'Phone: '));
     $('calc-cta').href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(tr('Demande d’étude solaire', 'Solar study request')) +
-      '&body=' + encodeURIComponent(lines.join('\n'));
+      '&body=' + encodeURIComponent(mail.join('\n'));
+    // WhatsApp : même récapitulatif, avec les titres en gras (*texte*)
+    var wa = ['*' + tr('Demande d’étude solaire', 'Solar study request') + '*', ''].concat(lines.map(function (l) {
+      return /:\s*$/.test(l) && l.indexOf('- ') !== 0 && l.indexOf(tr('Lieu', 'Project')) !== 0 ? '*' + l.trim() + '*' : l;
+    }));
+    $('calc-wa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(wa.join('\n'));
   }
 
   rowsEl.addEventListener('input', compute);

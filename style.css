@@ -635,3 +635,10 @@ a{color:#16204A}
   100%{border-radius:44% 56% 62% 38% / 54% 44% 56% 46%}}
 @keyframes ph-pulse{50%{box-shadow:0 0 0 7px rgba(76,195,138,.08)}}
 @media (max-width:640px){.ph-badge{left:0;font-size:13px;padding:8px 14px}}
+/* ---------- Calculateur : envoi par e-mail ou WhatsApp ---------- */
+.cta-lbl{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#C9CEE6}
+.cta-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cta-row .calc-cta{margin-top:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 12px}
+.cta-row .calc-cta svg{width:20px;height:20px;flex:none}
+.calc-wa{background:#25D366;color:#0B2E1A}
+.calc-wa:hover{background:#5BE38C}@media (max-width:640px){.cta-row .calc-cta{font-size:15px;gap:6px;padding:13px 8px;white-space:nowrap}.cta-row .calc-cta svg{width:18px;height:18px}}
