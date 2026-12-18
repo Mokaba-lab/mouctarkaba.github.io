@@ -212,7 +212,7 @@
  "Mouctar KABA · Ingénieur en génie électrique": "Mouctar KABA · Electrical engineer",
  "Centrales solaires photovoltaïques, de l’étude au chantier. Simulation interactive, calculateur de dimensionnement et réalisations en Guinée.": "Solar photovoltaic plants, from design to commissioning. Interactive simulation, sizing calculator and projects in Guinea.",
  "Mouctar KABA, ingénieur en génie électrique : centrales solaires photovoltaïques, de l’étude au chantier.": "Mouctar KABA, electrical engineer: solar photovoltaic plants, from design to commissioning.",
- "Portrait de Mouctar Kaba": "Portrait of Mouctar Kaba",
+ "Mouctar KABA en tenue de chantier, casque et lunettes de protection, devant un tableau électrique": "Mouctar KABA in site gear, hard hat and safety glasses, in front of an electrical panel",
  "Alternateur triphasé : un rotor tourne au centre de trois bobinages et produit trois tensions sinusoïdales décalées de 120 degrés.": "Three-phase alternator: a rotor spins inside three windings and produces three sinusoidal voltages 120 degrees apart.",
  "Transformateur : peu de spires au primaire, beaucoup au secondaire. La tension monte et le courant baisse.": "Transformer: few turns on the primary, many on the secondary. The voltage rises and the current falls.",
  "Ligne haute tension entre deux pylônes, dont les câbles chauffent quand les pertes augmentent.": "High-voltage line between two pylons, whose cables heat up as losses increase.",
@@ -222,5 +222,6 @@
  "Panneaux photovoltaïques": "Photovoltaic panels",
  "Consommation du site": "Site consumption",
  "Réseau électrique": "Power grid",
- "Certifications": "Certifications"
+ "Certifications": "Certifications",
+ "Sur le terrain": "On site"
 }

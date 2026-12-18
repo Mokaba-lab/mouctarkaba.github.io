@@ -612,3 +612,26 @@ a{color:#16204A}
 .lang-switch{color:#16204A!important;background:#F2A93B;text-decoration:none!important;font-size:13px;font-weight:700;letter-spacing:1px;padding:3px 10px;border-radius:999px;transition:background .2s}
 .lang-switch:hover{background:#FFD27A}
 .lang-switch:focus-visible{outline:2px solid #F7F3EA;outline-offset:2px}
+/* ---------- Portrait : forme organique ---------- */
+.ph{flex:0 1 400px;min-width:0;width:100%;max-width:400px;position:relative}
+.ph-img{position:relative;display:block;width:100%;height:auto;aspect-ratio:4 / 5;object-fit:cover;object-position:50% 85%;
+  border-radius:63% 37% 54% 46% / 55% 48% 52% 45%;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.ph-back{position:absolute;inset:-4% -6% -2% 4%;background:linear-gradient(140deg,#F2A93B,#E58A2E);
+  border-radius:40% 60% 70% 30% / 40% 50% 60% 50%}
+.ph-badge{position:absolute;left:-10px;bottom:10%;margin:0;display:flex;align-items:center;gap:8px;background:#F7F3EA;color:#16204A;
+  font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.ph-badge span{width:9px;height:9px;border-radius:50%;background:#4CC38A;box-shadow:0 0 0 4px rgba(76,195,138,.25)}
+@media (prefers-reduced-motion:no-preference){
+  .ph-img{animation:ph-morph 22s ease-in-out infinite alternate}
+  .ph-back{animation:ph-morph-back 26s ease-in-out infinite alternate}
+  .ph-badge span{animation:ph-pulse 2.4s ease-in-out infinite}
+}
+@keyframes ph-morph{
+  33%{border-radius:52% 48% 60% 40% / 48% 56% 44% 52%}
+  66%{border-radius:58% 42% 46% 54% / 58% 44% 56% 42%}
+  100%{border-radius:48% 52% 56% 44% / 52% 50% 50% 48%}}
+@keyframes ph-morph-back{
+  50%{border-radius:56% 44% 48% 52% / 46% 58% 42% 54%}
+  100%{border-radius:44% 56% 62% 38% / 54% 44% 56% 46%}}
+@keyframes ph-pulse{50%{box-shadow:0 0 0 7px rgba(76,195,138,.08)}}
+@media (max-width:640px){.ph-badge{left:0;font-size:13px;padding:8px 14px}}
