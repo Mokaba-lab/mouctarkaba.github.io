@@ -47,58 +47,67 @@ il <!DOCTYPE html>
 </div>
 
 <section id="schema" class="schema">
+<div class="schema-head">
 <p class="eyebrow">Simulation</p>
 <h2 class="h2">Du soleil à la prise</h2>
 <p class="lead">Une journée de fonctionnement d’une installation de 15,2 kWc, en accéléré : production, stockage, consommation et injection réseau.</p>
-<div class="schema-panel" id="schema-panel">
+</div>
+<div class="scene" id="schema-panel">
+<div class="scene-sky" aria-hidden="true"><div class="sky-night"></div><div class="sky-day"></div><div class="sky-dusk"></div><div class="sky-haze"></div></div>
+<div class="scene-inner">
 <div class="schema-bar">
 <p class="clock"><span id="sim-icon" aria-hidden="true">☀</span> <span id="sim-time">09:00</span> <span class="muted">heure simulée</span></p>
+<div class="sim-actions">
+<button type="button" id="sim-cut" class="sim-toggle sim-cut" aria-pressed="false"><span aria-hidden="true">⚡</span> Simuler une coupure</button>
 <button type="button" id="sim-toggle" class="sim-toggle">Pause</button>
+</div>
 </div>
 <svg class="schema-svg" viewBox="0 0 1000 560" role="img" aria-labelledby="schema-title schema-desc">
 <title id="schema-title">Schéma animé d’une installation solaire</title>
 <desc id="schema-desc">Le soleil éclaire les panneaux photovoltaïques. L’onduleur alimente la consommation, charge les batteries et injecte le surplus sur le réseau ; la nuit, les batteries puis le réseau prennent le relais.</desc>
 <defs>
-<linearGradient id="sky-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3C5BB8"></stop><stop offset="1" stop-color="#1F2B5E"></stop></linearGradient>
-<radialGradient id="sun-glow"><stop offset="0" stop-color="#F2A93B" stop-opacity=".55"></stop><stop offset="1" stop-color="#F2A93B" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="sun-glow"><stop offset="0" stop-color="#FFD27A" stop-opacity=".6"></stop><stop offset="1" stop-color="#F2A93B" stop-opacity="0"></stop></radialGradient>
 <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+<mask id="moon-cut"><rect x="800" y="20" width="120" height="120" fill="#fff"></rect><circle cx="872" cy="72" r="22" fill="#000"></circle></mask>
 </defs>
-<rect width="1000" height="560" fill="#121A3D"></rect>
-<rect id="sky" width="1000" height="560" fill="url(#sky-day)"></rect>
-<g id="stars" fill="#F7F3EA" opacity="0"><circle cx="120" cy="60" r="2"></circle><circle cx="260" cy="120" r="1.5"></circle><circle cx="380" cy="50" r="2"></circle><circle cx="520" cy="140" r="1.5"></circle><circle cx="640" cy="70" r="2"></circle><circle cx="720" cy="30" r="1.5"></circle><circle cx="960" cy="150" r="2"></circle><circle cx="60" cy="180" r="1.5"></circle><circle cx="450" cy="200" r="1.5"></circle><circle cx="600" cy="220" r="2"></circle></g>
-<g id="moon" opacity="0"><circle cx="860" cy="80" r="24" fill="#F7F3EA"></circle><circle cx="872" cy="72" r="22" fill="#121A3D"></circle></g>
-<g id="rays" stroke="#F2A93B" stroke-width="3" stroke-linecap="round"><line class="ray" x1="0" y1="0" x2="150" y2="285"></line><line class="ray" x1="0" y1="0" x2="200" y2="285"></line><line class="ray" x1="0" y1="0" x2="250" y2="285"></line></g>
-<g id="sun"><circle r="70" fill="url(#sun-glow)"></circle><g class="sun-rays" stroke="#F2A93B" stroke-width="4" stroke-linecap="round"><line x1="0" y1="-42" x2="0" y2="-52"></line><line x1="0" y1="42" x2="0" y2="52"></line><line x1="-42" y1="0" x2="-52" y2="0"></line><line x1="42" y1="0" x2="52" y2="0"></line><line x1="30" y1="30" x2="37" y2="37"></line><line x1="-30" y1="-30" x2="-37" y2="-37"></line><line x1="30" y1="-30" x2="37" y2="-37"></line><line x1="-30" y1="30" x2="-37" y2="37"></line></g><circle r="30" fill="#F2A93B"></circle></g>
-<g fill="none" stroke="#34419B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-<path id="l-pv" d="M285 327 H420"></path>
-<path id="l-load" d="M570 285 H680 V245 H770"></path>
-<path id="l-bat" d="M495 360 V440"></path>
-<path id="l-grid" d="M570 330 H680 V440 H822"></path>
+<g class="celestial">
+<g id="stars" class="stars" fill="#F7F3EA" opacity="0"><circle cx="120" cy="60" r="2"></circle><circle cx="260" cy="120" r="1.5"></circle><circle cx="380" cy="50" r="2"></circle><circle cx="520" cy="140" r="1.5"></circle><circle cx="640" cy="70" r="2"></circle><circle cx="720" cy="30" r="1.5"></circle><circle cx="960" cy="150" r="2"></circle><circle cx="60" cy="180" r="1.5"></circle><circle cx="450" cy="200" r="1.5"></circle><circle cx="600" cy="220" r="2"></circle><circle cx="30" cy="40" r="1.5"></circle><circle cx="330" cy="190" r="1.2"></circle><circle cx="790" cy="130" r="1.2"></circle><circle cx="930" cy="40" r="1.5"></circle></g>
+<g id="moon" opacity="0"><circle cx="860" cy="80" r="24" fill="#F7F3EA" mask="url(#moon-cut)"></circle></g>
+<g id="rays" stroke="#FFD27A" stroke-width="3" stroke-linecap="round"><line class="ray" x1="0" y1="0" x2="150" y2="285"></line><line class="ray" x1="0" y1="0" x2="200" y2="285"></line><line class="ray" x1="0" y1="0" x2="250" y2="285"></line></g>
+<g id="sun"><circle r="80" fill="url(#sun-glow)"></circle><g class="sun-rays" stroke="#F2A93B" stroke-width="4" stroke-linecap="round"><line x1="0" y1="-42" x2="0" y2="-52"></line><line x1="0" y1="42" x2="0" y2="52"></line><line x1="-42" y1="0" x2="-52" y2="0"></line><line x1="42" y1="0" x2="52" y2="0"></line><line x1="30" y1="30" x2="37" y2="37"></line><line x1="-30" y1="-30" x2="-37" y2="-37"></line><line x1="30" y1="-30" x2="37" y2="-37"></line><line x1="-30" y1="30" x2="-37" y2="37"></line></g><circle r="30" fill="#F2A93B"></circle></g>
 </g>
-<g id="particles" filter="url(#glow)"></g>
-<g class="node" data-node="pv" tabindex="0" role="button" aria-label="Panneaux photovoltaïques">
-<g transform="translate(95,280) skewX(-14)" fill="#1F2B5E" stroke="#6C7BD6" stroke-width="1.5"><rect x="0" y="0" width="62" height="44" rx="3"></rect><rect x="68" y="0" width="62" height="44" rx="3"></rect><rect x="136" y="0" width="62" height="44" rx="3"></rect><rect x="0" y="50" width="62" height="44" rx="3"></rect><rect x="68" y="50" width="62" height="44" rx="3"></rect><rect x="136" y="50" width="62" height="44" rx="3"></rect></g>
+<g class="links" fill="none" stroke="rgba(247,243,234,.28)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path id="l-pv" pathLength="1" d="M285 327 H420"></path>
+<path id="l-load" pathLength="1" d="M570 285 H680 V245 H770"></path>
+<path id="l-bat" pathLength="1" d="M495 360 V440"></path>
+<path id="l-grid" pathLength="1" d="M570 330 H680 V440 H822"></path>
+</g>
+<g id="particles" class="particles" filter="url(#glow)"></g>
+<g class="cut-mark" aria-hidden="true"><circle cx="751" cy="440" r="17" fill="#E5654B"></circle><path d="M743 432 L759 448 M759 432 L743 448" stroke="#F7F3EA" stroke-width="3.5" stroke-linecap="round"></path></g>
+<g class="node" data-node="pv" tabindex="0" role="button" aria-label="Panneaux photovoltaïques" style="--d:.15s">
+<g transform="translate(95,280) skewX(-14)" fill="#1F2B5E" stroke="#8FA0E6" stroke-width="1.5"><rect x="0" y="0" width="62" height="44" rx="3"></rect><rect x="68" y="0" width="62" height="44" rx="3"></rect><rect x="136" y="0" width="62" height="44" rx="3"></rect><rect x="0" y="50" width="62" height="44" rx="3"></rect><rect x="68" y="50" width="62" height="44" rx="3"></rect><rect x="136" y="50" width="62" height="44" rx="3"></rect></g>
+<g id="panel-shine" transform="translate(95,280) skewX(-14)" fill="#BFD0FF" opacity="0"><rect x="0" y="0" width="62" height="44" rx="3"></rect><rect x="68" y="0" width="62" height="44" rx="3"></rect><rect x="136" y="0" width="62" height="44" rx="3"></rect><rect x="0" y="50" width="62" height="44" rx="3"></rect><rect x="68" y="50" width="62" height="44" rx="3"></rect><rect x="136" y="50" width="62" height="44" rx="3"></rect></g>
 <text class="lbl" x="170" y="410" text-anchor="middle">Panneaux PV</text>
 </g>
-<g class="node" data-node="inv" tabindex="0" role="button" aria-label="Onduleur">
+<g class="node" data-node="inv" tabindex="0" role="button" aria-label="Onduleur" style="--d:.3s">
 <rect x="420" y="250" width="150" height="110" rx="14" fill="#1F2B5E" stroke="#F2A93B" stroke-width="2"></rect>
-<text class="lbl lbl-in" x="495" y="298" text-anchor="middle">DC → AC</text>
+<text class="lbl lbl-in" id="inv-txt" x="495" y="298" text-anchor="middle">DC → AC</text>
 <text class="lbl" x="495" y="332" text-anchor="middle">Onduleur</text>
 </g>
-<g class="node" data-node="bat" tabindex="0" role="button" aria-label="Batteries">
+<g class="node" data-node="bat" tabindex="0" role="button" aria-label="Batteries" style="--d:.45s">
 <rect x="440" y="440" width="110" height="60" rx="8" fill="#1F2B5E" stroke="#C9CEE6" stroke-width="2"></rect>
 <rect x="550" y="458" width="8" height="24" rx="2" fill="#C9CEE6"></rect>
 <rect id="bat-fill" x="446" y="446" width="49" height="48" rx="4" fill="#4CC38A"></rect>
 <text class="lbl" x="425" y="478" text-anchor="end">Batteries</text>
 </g>
-<g class="node" data-node="load" tabindex="0" role="button" aria-label="Consommation du site">
+<g class="node" data-node="load" tabindex="0" role="button" aria-label="Consommation du site" style="--d:.6s">
 <polygon points="760,204 830,150 900,204" fill="#34419B"></polygon>
 <rect x="770" y="200" width="120" height="90" fill="#1F2B5E" stroke="#C9CEE6" stroke-width="2"></rect>
 <rect class="win" x="788" y="220" width="26" height="22" fill="#34419B"></rect><rect class="win" x="846" y="220" width="26" height="22" fill="#34419B"></rect>
 <rect x="818" y="252" width="24" height="38" fill="#34419B"></rect>
 <text class="lbl" x="830" y="318" text-anchor="middle">Consommation</text>
 </g>
-<g class="node" data-node="grid" tabindex="0" role="button" aria-label="Réseau électrique">
+<g class="node" data-node="grid" tabindex="0" role="button" aria-label="Réseau électrique" style="--d:.75s">
 <g stroke="#C9CEE6" stroke-width="3" stroke-linecap="round" fill="none"><path d="M825 520 L850 380 L875 520"></path><path d="M812 405 H888 M822 438 H878 M836 470 L866 500 M864 470 L834 500"></path></g>
 <text class="lbl" x="930" y="470" text-anchor="middle">Réseau</text>
 </g>
@@ -110,6 +119,7 @@ il <!DOCTYPE html>
 <div class="metric"><span class="m-lbl">Réseau</span><span class="m-val" id="m-grid">–</span><span class="m-sub" id="m-grid-s">&nbsp;</span></div>
 </div>
 <p class="schema-tip" id="schema-tip" aria-live="polite"><span class="hint-hover">Survolez</span><span class="hint-touch">Touchez</span> un élément du schéma pour voir mon rôle sur ce composant.</p>
+</div>
 </div>
 </section>
 

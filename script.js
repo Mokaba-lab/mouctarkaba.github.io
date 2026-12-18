@@ -94,28 +94,50 @@
   var PEAK = 15.2 * 0.82;   // kW AC en plein soleil
   var CAP = 40;             // kWh de stockage
   var PMAX_BAT = 6;         // kW max en charge/décharge
-  var SOC_MIN = 0.2;
-  var state = { h: 0, soc: 0.5, pv: 0, load: 0, bat: 0, grid: 0, irr: 0 };
+  var SOC_MIN = 0.2;        // réserve gardée en temps normal
+  var SOC_BACKUP = 0.05;    // pendant une coupure, on peut descendre jusqu'ici
+  var state = { h: 0, soc: 0.5, pv: 0, load: 0, bat: 0, grid: 0, irr: 0,
+                outage: false, curtailed: 0, unserved: 0 };
 
   function irradiance(h) { return (h > 6 && h < 18) ? Math.sin(Math.PI * (h - 6) / 12) : 0; }
   function consumption(h) {
     return 2.2 + 1.5 * Math.exp(-Math.pow(h - 8, 2) / 2) + 3.2 * Math.exp(-Math.pow(h - 20, 2) / 3);
   }
   function step(dtH) {
-    var s = state;
+    var s = state, dt = Math.max(dtH, 1e-6);
     s.h = (s.h + dtH) % 24;
     s.irr = irradiance(s.h);
     s.pv = PEAK * s.irr;
     s.load = consumption(s.h);
+    s.curtailed = 0; s.unserved = 0;
     var net = s.pv - s.load;
+    var floor = s.outage ? SOC_BACKUP : SOC_MIN;
     if (net >= 0) {
-      var charge = Math.min(net, PMAX_BAT, (1 - s.soc) * CAP / dtH);
-      s.bat = charge; s.grid = net - charge;
+      var charge = Math.min(net, PMAX_BAT, (1 - s.soc) * CAP / dt);
+      s.bat = charge;
+      if (s.outage) {
+        // Réseau coupé : le surplus ne peut aller nulle part, l'onduleur bride les panneaux
+        s.grid = 0; s.curtailed = net - charge; s.pv -= s.curtailed;
+      } else {
+        s.grid = net - charge;
+      }
     } else {
-      var dis = Math.min(-net, PMAX_BAT, Math.max(0, (s.soc - SOC_MIN) * CAP / dtH));
-      s.bat = -dis; s.grid = net + dis;     // négatif = achat au réseau
+      var dis = Math.min(-net, PMAX_BAT, Math.max(0, (s.soc - floor) * CAP / dt));
+      s.bat = -dis;
+      if (s.outage) {
+        // Ce que la batterie ne couvre pas n'est pas servi : délestage
+        s.grid = 0; s.unserved = -net - dis;
+      } else {
+        s.grid = net + dis;     // négatif = achat au réseau
+      }
     }
     s.soc = clamp(s.soc + s.bat * dtH / CAP, 0, 1);
+  }
+  // Autonomie restante sur batterie, au rythme de consommation actuel
+  function autonomy() {
+    var deficit = state.load - state.pv;
+    if (deficit <= 0.05) return Infinity;
+    return Math.max(0, (state.soc - SOC_BACKUP) * CAP) / Math.min(deficit, PMAX_BAT);
   }
   // Préchauffage : deux journées simulées pour partir d'un état de charge réaliste
   for (var i = 0; i < 48 * 20; i++) step(0.05);
@@ -125,7 +147,7 @@
   // Particules le long de chaque liaison
   var links = [
     { el: $('l-pv'), get: function () { return state.pv; } },
-    { el: $('l-load'), get: function () { return state.load; } },
+    { el: $('l-load'), get: function () { return state.load - state.unserved; } },
     { el: $('l-bat'), get: function () { return state.bat; } },
     { el: $('l-grid'), get: function () { return state.grid; } }
   ];
@@ -143,22 +165,27 @@
     }
   });
 
-  var sun = $('sun'), rays = document.querySelectorAll('#rays .ray'), sky = $('sky'),
+  var sun = $('sun'), rays = document.querySelectorAll('#rays .ray'),
       stars = $('stars'), moon = $('moon'), batFill = $('bat-fill'),
-      wins = document.querySelectorAll('.win');
+      shine = $('panel-shine'), wins = document.querySelectorAll('.win');
+  var textClock = 0;
 
   function render(dtS) {
     var s = state;
-    // Ciel, soleil, lune
+    // Ciel (fond de section), soleil, lune
     var u = (s.h - 6) / 12;
     var day = clamp(Math.sin(Math.PI * (s.h - 5.5) / 13) * 1.6, 0, 1);
     if (s.h < 5.5 || s.h > 18.5) day = 0;
-    sky.setAttribute('opacity', day.toFixed(3));
+    var dusk = clamp(Math.exp(-Math.pow(s.h - 6.4, 2) / 0.5) + Math.exp(-Math.pow(s.h - 17.8, 2) / 0.5), 0, 1);
+    panel.style.setProperty('--day', day.toFixed(3));
+    panel.style.setProperty('--dusk', dusk.toFixed(3));
+    shine.setAttribute('opacity', (s.irr * 0.32).toFixed(3));
     stars.setAttribute('opacity', (1 - day).toFixed(3));
     moon.setAttribute('opacity', ((1 - day) * 0.9).toFixed(3));
-    var sx = 70 + 860 * u, sy = 220 - 160 * Math.sin(Math.PI * clamp(u, 0, 1));
+    // Le soleil se lève et se couche bas sur l'horizon, et s'éteint avec la lumière
+    var sx = 70 + 860 * u, sy = 300 - 240 * Math.sin(Math.PI * clamp(u, 0, 1));
     sun.setAttribute('transform', 'translate(' + sx.toFixed(1) + ',' + sy.toFixed(1) + ')');
-    sun.setAttribute('opacity', (u > -0.04 && u < 1.04) ? clamp(day * 1.5, 0, 1).toFixed(3) : 0);
+    sun.setAttribute('opacity', (u > 0 && u < 1) ? clamp(s.irr * 4, 0, 1).toFixed(3) : 0);
     rays.forEach(function (r) {
       r.setAttribute('x1', sx.toFixed(1)); r.setAttribute('y1', sy.toFixed(1));
       r.setAttribute('opacity', (s.irr * 0.9).toFixed(3));
@@ -166,13 +193,18 @@
     // Batterie et fenêtres
     batFill.setAttribute('width', (98 * s.soc).toFixed(1));
     batFill.setAttribute('fill', s.soc > 0.5 ? '#4CC38A' : s.soc > 0.25 ? '#F2A93B' : '#E5654B');
-    wins.forEach(function (w) { w.setAttribute('fill', day < 0.35 ? '#F2A93B' : '#34419B'); });
+    var dark = s.unserved > 0.05;   // délestage : la maison s'éteint
+    wins.forEach(function (w) { w.setAttribute('fill', !dark && day < 0.35 ? '#F2A93B' : dark ? '#121A3D' : '#34419B'); });
     // Particules
     links.forEach(function (l) {
-      var p = l.get(), a = Math.abs(p);
-      var speed = 40 + 14 * a;
-      l.off = (l.off + (p >= 0 ? 1 : -1) * speed * dtS + l.len) % l.len;
-      var op = a > 0.05 ? clamp(0.35 + a / 4, 0, 1) : 0;
+      // Lissage : la puissance affichée rejoint la valeur réelle en douceur,
+      // pour que les particules accélèrent, ralentissent et s'éteignent sans à-coups.
+      var target = l.get();
+      l.p = l.p === undefined ? target : l.p + (target - l.p) * Math.min(1, dtS * 2.5);
+      var p = l.p, a = Math.abs(p);
+      var speed = 34 + 11 * a;
+      l.off = (l.off + p / Math.max(a, 0.001) * speed * dtS + l.len) % l.len;
+      var op = clamp((a - 0.05) * 1.2, 0, 1) * clamp(0.4 + a / 4, 0, 1);
       var color = p < 0 && l.el.id === 'l-grid' ? '#8FB3FF' : '#F2A93B';
       l.dots.forEach(function (c, k) {
         var pt = l.el.getPointAtLength((l.off + k * l.len / l.dots.length) % l.len);
@@ -182,28 +214,39 @@
         c.setAttribute('fill', color);
       });
     });
-    // Valeurs affichées
+    // Valeurs affichées : rafraîchies 6 fois par seconde, plus lisible qu'à chaque image
+    textClock += dtS;
+    if (dtS > 0 && textClock < 0.16) return;
+    textClock = 0;
     var hh = Math.floor(s.h), mm = Math.floor((s.h - hh) * 60 / 15) * 15;
     $('sim-time').textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
     $('sim-icon').textContent = day > 0.2 ? '☀' : '☾';
     $('m-pv').textContent = fmt(s.pv, 1) + ' kW';
-    $('m-pv-s').textContent = s.pv > 0.05 ? Math.round(s.pv / 15.2 * 100) + ' % de la crête' : 'pas de production';
+    $('m-pv-s').textContent = s.curtailed > 0.05 ? (s.soc > 0.99 ? 'bridée : batteries pleines' : 'bridée : surplus non stockable')
+      : s.pv > 0.05 ? Math.round(s.pv / 15.2 * 100) + ' % de la crête' : 'pas de production';
     $('m-bat').textContent = Math.round(s.soc * 100) + ' %';
-    $('m-bat-s').textContent = s.bat > 0.05 ? 'en charge, ' + fmt(s.bat, 1) + ' kW'
+    var aut = autonomy();
+    $('m-bat-s').textContent = s.outage && s.bat < -0.05 && isFinite(aut)
+      ? 'autonomie ≈ ' + (aut >= 1 ? Math.round(aut) + ' h' : Math.round(aut * 60) + ' min')
+      : s.bat > 0.05 ? 'en charge, ' + fmt(s.bat, 1) + ' kW'
       : s.bat < -0.05 ? 'en décharge, ' + fmt(-s.bat, 1) + ' kW' : (s.soc > 0.99 ? 'pleine' : 'au repos');
     $('m-load').textContent = fmt(s.load, 1) + ' kW';
-    $('m-load-s').textContent = (s.h >= 18 && s.h < 23) ? 'pic du soir' : (s.h >= 6.5 && s.h < 9.5) ? 'pic du matin' : 'consommation de base';
-    $('m-grid').textContent = Math.abs(s.grid) > 0.05 ? fmt(Math.abs(s.grid), 1) + ' kW' : '0,0 kW';
-    $('m-grid-s').textContent = s.grid > 0.05 ? 'surplus injecté' : s.grid < -0.05 ? 'achat au réseau' : 'aucun échange';
+    $('m-load-s').textContent = dark ? 'délestage en cours'
+      : s.outage ? 'site toujours alimenté'
+      : (s.h >= 18 && s.h < 23) ? 'pic du soir' : (s.h >= 6.5 && s.h < 9.5) ? 'pic du matin' : 'consommation de base';
+    $('m-grid').textContent = s.outage ? 'Coupé' : Math.abs(s.grid) > 0.05 ? fmt(Math.abs(s.grid), 1) + ' kW' : '0,0 kW';
+    $('m-grid-s').textContent = s.outage ? 'coupure du réseau'
+      : s.grid > 0.05 ? 'surplus injecté' : s.grid < -0.05 ? 'achat au réseau' : 'aucun échange';
   }
 
-  // Boucle d'animation : 1 heure simulée par seconde, en pause hors écran
+  // Boucle d'animation : une journée en 40 secondes, en pause hors écran
+  var SIM_SPEED = 0.6; // heures simulées par seconde
   var playing = !reduceMotion, visible = true, last = 0, raf = 0;
   var btn = $('sim-toggle');
   function frame(now) {
     var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;
-    if (dt > 0) step(dt);
+    if (dt > 0) step(dt * SIM_SPEED);
     render(dt);
     raf = requestAnimationFrame(frame);
   }
@@ -216,10 +259,42 @@
     if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
   btn.addEventListener('click', function () { playing = !playing; sync(); });
+
+  // Coupure du réseau : les batteries prennent le relais
+  var cutBtn = $('sim-cut'), invTxt = $('inv-txt');
+  function setOutage(on) {
+    state.outage = on;
+    panel.classList.toggle('outage', on);
+    cutBtn.setAttribute('aria-pressed', on);
+    cutBtn.innerHTML = on ? 'Rétablir le réseau' : '<span aria-hidden="true">⚡</span> Simuler une coupure';
+    invTxt.textContent = on ? 'SECOURS' : 'DC → AC';
+    if (on && !reduceMotion) {
+      panel.classList.remove('blink'); void panel.offsetWidth; panel.classList.add('blink');
+    }
+    tip.innerHTML = on
+      ? '<b>Coupure du réseau.</b> L’onduleur bascule en secours et les batteries alimentent seules le site, sans interruption. C’est ce que je dimensionne : assez de stockage pour traverser les délestages.'
+      : '<b>Réseau rétabli.</b> L’installation se resynchronise : le surplus repart sur le réseau, qui complète à nouveau les batteries la nuit.';
+    nodes.forEach(function (n) { n.classList.remove('active'); });
+    step(0); render(0);
+  }
+  cutBtn.addEventListener('click', function () { setOutage(!state.outage); });
+  panel.addEventListener('animationend', function (e) {
+    if (e.animationName === 'blink') panel.classList.remove('blink');
+  });
   if (hasIO) {
     new IntersectionObserver(function (entries) {
       visible = entries[0].isIntersecting; sync();
     }).observe(panel);
+    // Entrée en scène, une seule fois, quand le schéma arrive à l'écran
+    if (!reduceMotion) {
+      var enterIO = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        enterIO.disconnect();
+        panel.classList.add('in', 'entering');
+        setTimeout(function () { panel.classList.remove('entering'); }, 2600);
+      }, { threshold: 0.3 });
+      enterIO.observe(panel);
+    }
   }
   render(0);
   sync();
