@@ -23,7 +23,7 @@
       if (h.previousElementSibling) targets.push(h.previousElementSibling);
       targets.push(h);
     });
-    document.querySelectorAll('.lead, .schema-panel, .stats, .card, .timeline > div').forEach(function (el) {
+    document.querySelectorAll('.lead, .stats, .card, .timeline > div, .stage-text, .stage-vis').forEach(function (el) {
       targets.push(el);
     });
     targets.forEach(function (el) {
@@ -525,4 +525,124 @@
   }
 
   loadExample();
+})();
+/* ---------- Réseau : de la centrale à la prise ---------- */
+(function () {
+  'use strict';
+  var journey = document.getElementById('journey');
+  if (!journey) return;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hasIO = 'IntersectionObserver' in window;
+  var $ = function (id) { return document.getElementById(id); };
+  var clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
+  var fmt = function (n, d) { return n.toFixed(d).replace('.', ','); };
+  var thousands = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+
+  /* Ligne du trajet qui s'allume au défilement */
+  if (hasIO && !reduce) {
+    var stages = journey.querySelectorAll('.stage'), pending = false;
+    var update = function () {
+      pending = false;
+      var r = journey.getBoundingClientRect();
+      var p = clamp((window.innerHeight * 0.55 - r.top) / r.height, 0, 1);
+      journey.style.setProperty('--jf', p.toFixed(4));
+      stages.forEach(function (s) { s.classList.toggle('lit', s.offsetTop + 14 <= p * r.height); });
+    };
+    window.addEventListener('scroll', function () {
+      if (!pending) { pending = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  }
+
+  /* 1. Alternateur triphasé */
+  var speed = $('alt-speed'), out = $('alt-out'), rotor = $('alt-rotor');
+  var curves = [$('alt-a'), $('alt-b'), $('alt-c')], dots = [$('alt-da'), $('alt-db'), $('alt-dc')];
+  var SLOW = 50, theta = Math.PI / 5, rpm = 3000, altRaf = 0, altLast = 0, altVisible = false;
+  var X0 = 270, X1 = 545, YC = 130, AMP = 72, PTS = 72, WINDOW = 4 * Math.PI;
+
+  function drawAlt() {
+    rotor.setAttribute('transform', 'rotate(' + (theta * 180 / Math.PI).toFixed(2) + ' 130 130)');
+    for (var c = 0; c < 3; c++) {
+      var shift = c * 2 * Math.PI / 3, pts = [];
+      for (var k = 0; k <= PTS; k++) {
+        var t = theta - (1 - k / PTS) * WINDOW;
+        pts.push((X0 + (X1 - X0) * k / PTS).toFixed(1) + ',' + (YC - AMP * Math.sin(t - shift)).toFixed(1));
+      }
+      curves[c].setAttribute('points', pts.join(' '));
+      dots[c].setAttribute('cy', (YC - AMP * Math.sin(theta - shift)).toFixed(1));
+    }
+  }
+  function altLabel() {
+    var f = rpm / 60;
+    out.textContent = thousands(rpm) + ' tr/min · ' + fmt(f, f % 1 ? 1 : 0) + ' Hz' + (f === 50 ? ' ✓' : '');
+    out.classList.toggle('ok', f === 50);
+  }
+  function altFrame(now) {
+    var dt = altLast ? Math.min((now - altLast) / 1000, 0.1) : 0;
+    altLast = now;
+    theta += 2 * Math.PI * (rpm / 60) / SLOW * dt;
+    drawAlt();
+    altRaf = requestAnimationFrame(altFrame);
+  }
+  function altSync() {
+    var run = altVisible && !reduce;
+    if (run && !altRaf) { altLast = 0; altRaf = requestAnimationFrame(altFrame); }
+    if (!run && altRaf) { cancelAnimationFrame(altRaf); altRaf = 0; }
+  }
+  speed.addEventListener('input', function () { rpm = +speed.value; altLabel(); if (reduce) drawAlt(); });
+  if (hasIO) new IntersectionObserver(function (e) { altVisible = e[0].isIntersecting; altSync(); }).observe($('alt-svg'));
+  altLabel(); drawAlt();
+
+  /* 2. Pertes en ligne */
+  var P = 20e6, R_KM = 0.15, COSPHI = 0.9;
+  var uIn = $('line-u'), lIn = $('line-l'), cables = $('line-cables');
+  function lerpColor(a, b, t) {
+    var pa = a.match(/\w\w/g).map(function (h) { return parseInt(h, 16); });
+    var pb = b.match(/\w\w/g).map(function (h) { return parseInt(h, 16); });
+    return 'rgb(' + pa.map(function (v, i) { return Math.round(v + (pb[i] - v) * t); }).join(',') + ')';
+  }
+  function updateLine() {
+    var U = +uIn.value * 1000, L = +lIn.value;
+    var I = P / (Math.sqrt(3) * U * COSPHI);
+    var loss = 3 * R_KM * L * I * I;
+    var pct = loss / P;
+    var delivered = Math.max(0, P - loss);
+    $('line-u-out').textContent = uIn.value + ' kV';
+    $('line-l-out').textContent = lIn.value + ' km';
+    $('line-i').textContent = thousands(I) + ' A';
+    $('line-p').textContent = (pct >= 1 ? '> 100' : fmt(pct * 100, pct < 0.1 ? 1 : 0)) + ' %';
+    $('line-pw').textContent = loss >= 1e6 ? fmt(loss / 1e6, loss >= 1e8 ? 0 : 1) + ' MW en chaleur' : thousands(loss / 1e3) + ' kW en chaleur';
+    $('line-d').textContent = fmt(delivered / 1e6, 1) + ' MW';
+    $('line-p').classList.toggle('bad', pct > 0.1);
+    $('line-d').classList.toggle('bad', pct > 0.1);
+    $('line-bar').style.width = (100 * delivered / P).toFixed(1) + '%';
+    cables.setAttribute('stroke', lerpColor('C9CEE6', 'FF5A3C', clamp(pct / 0.4, 0, 1)));
+    cables.setAttribute('stroke-width', (3 + clamp(pct / 0.4, 0, 1) * 2).toFixed(1));
+    var ref = 3 * R_KM * L * Math.pow(P / (Math.sqrt(3) * 110e3 * COSPHI), 2);
+    var msg;
+    if (pct >= 1) msg = 'Impossible en pratique : toute la puissance partirait en chaleur dans les câbles.';
+    else if (+uIn.value === 110) msg = 'À 110 kV, les pertes restent faibles : c’est pour cela qu’on transporte en haute tension.';
+    else msg = 'Pertes ' + fmt(loss / ref, loss / ref < 10 ? 1 : 0) + ' fois plus élevées qu’à 110 kV : elles varient comme 1 / U².';
+    $('line-msg').textContent = msg;
+  }
+  uIn.addEventListener('input', updateLine);
+  lIn.addEventListener('input', updateLine);
+  updateLine();
+
+  /* 3. Voltmètre : entre phases ou phase-neutre */
+  var pp = $('probe-pp'), pn = $('probe-pn');
+  function setProbe(toNeutral) {
+    pp.setAttribute('aria-pressed', !toNeutral);
+    pn.setAttribute('aria-pressed', toNeutral);
+    var y = toNeutral ? 150 : 85, x = toNeutral ? 190 : 180;
+    $('probe-b-line').setAttribute('x2', x); $('probe-b-line').setAttribute('y2', y);
+    $('probe-b-dot').setAttribute('cx', x); $('probe-b-dot').setAttribute('cy', y);
+    $('dist-v').textContent = toNeutral ? '230 V' : '400 V';
+    $('dist-msg').textContent = toNeutral
+      ? 'L1 – N : tension simple, 230 V. C’est la tension de vos prises.'
+      : 'L1 – L2 : tension composée, 400 V, réservée aux gros équipements triphasés.';
+  }
+  pp.addEventListener('click', function () { setProbe(false); });
+  pn.addEventListener('click', function () { setProbe(true); });
 })();

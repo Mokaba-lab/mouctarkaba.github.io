@@ -47,6 +47,201 @@ il <!DOCTYPE html>
 </div>
 </div>
 
+<section id="reseau" class="net-sec">
+<div class="net-wrap">
+<p class="eyebrow">Le réseau électrique</p>
+<h2 class="h2">De la centrale à la prise</h2>
+<p class="lead">Avant d’arriver chez vous, l’électricité change plusieurs fois de tension. Suivez son trajet, étape par étape.</p>
+
+<ol class="journey" id="journey">
+
+<li class="stage">
+<span class="stage-dot" aria-hidden="true"></span>
+<div class="stage-text">
+<p class="stage-n">01 · Production</p>
+<h3 class="stage-t">La centrale et son alternateur</h3>
+<p class="stage-u">Quelques kV à une vingtaine de kV</p>
+<p>Dans une centrale, hydraulique ou thermique, une turbine fait tourner un alternateur. Son rotor, un électroaimant, tourne devant trois bobinages décalés de 120° : il y induit trois tensions sinusoïdales décalées d’un tiers de tour. C’est le courant triphasé.</p>
+<p class="stage-try">Réglez la vitesse du rotor : à 3 000 tr/min, une machine à une paire de pôles produit exactement du 50 Hz, la fréquence du réseau.</p>
+</div>
+<div class="stage-vis">
+<svg class="net-svg" id="alt-svg" viewBox="0 0 560 260" role="img" aria-label="Alternateur triphasé : un rotor tourne au centre de trois bobinages et produit trois tensions sinusoïdales décalées de 120 degrés.">
+<circle cx="130" cy="130" r="100" fill="none" stroke="#34419B" stroke-width="14"></circle>
+<g fill="#F2A93B"><rect x="118" y="38" width="24" height="24" rx="4"></rect><rect x="118" y="38" width="24" height="24" rx="4" transform="rotate(180 130 130)"></rect></g>
+<g fill="#4CC38A"><rect x="118" y="38" width="24" height="24" rx="4" transform="rotate(120 130 130)"></rect><rect x="118" y="38" width="24" height="24" rx="4" transform="rotate(300 130 130)"></rect></g>
+<g fill="#8FB3FF"><rect x="118" y="38" width="24" height="24" rx="4" transform="rotate(240 130 130)"></rect><rect x="118" y="38" width="24" height="24" rx="4" transform="rotate(60 130 130)"></rect></g>
+<g class="g-lbl" font-weight="700"><text x="130" y="20" text-anchor="middle" fill="#F2A93B">A</text><text x="236" y="196" text-anchor="middle" fill="#4CC38A">B</text><text x="24" y="196" text-anchor="middle" fill="#8FB3FF">C</text></g>
+<g id="alt-rotor">
+<rect x="118" y="80" width="24" height="50" rx="6" fill="#E5654B"></rect>
+<rect x="118" y="130" width="24" height="50" rx="6" fill="#8FA0E6"></rect>
+<text x="130" y="110" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">N</text>
+<text x="130" y="166" text-anchor="middle" fill="#16204A" font-size="15" font-weight="700">S</text>
+</g>
+<circle cx="130" cy="130" r="5" fill="#F7F3EA"></circle>
+<line x1="270" y1="130" x2="545" y2="130" stroke="rgba(247,243,234,.25)" stroke-width="1.5"></line>
+<line x1="270" y1="45" x2="270" y2="215" stroke="rgba(247,243,234,.25)" stroke-width="1.5"></line>
+<g fill="none" stroke-width="3" stroke-linejoin="round"><polyline id="alt-a" stroke="#F2A93B"></polyline><polyline id="alt-b" stroke="#4CC38A"></polyline><polyline id="alt-c" stroke="#8FB3FF"></polyline></g>
+<g><circle id="alt-da" r="5" cx="545" cy="130" fill="#F2A93B"></circle><circle id="alt-db" r="5" cx="545" cy="130" fill="#4CC38A"></circle><circle id="alt-dc" r="5" cx="545" cy="130" fill="#8FB3FF"></circle></g>
+<g class="g-lbl" font-weight="700"><text x="282" y="30" fill="#F2A93B">uA</text><text x="322" y="30" fill="#4CC38A">uB</text><text x="362" y="30" fill="#8FB3FF">uC</text><text x="545" y="240" text-anchor="end" fill="rgba(247,243,234,.6)" font-weight="600">temps →</text></g>
+</svg>
+<div class="ctrl">
+<label for="alt-speed">Vitesse du rotor</label>
+<input type="range" id="alt-speed" min="600" max="3600" step="100" value="3000">
+<output id="alt-out" for="alt-speed">3 000 tr/min · 50 Hz</output>
+</div>
+<p class="vis-note">Animation ralentie 50 fois pour être visible.</p>
+</div>
+</li>
+
+<li class="stage">
+<span class="stage-dot" aria-hidden="true"></span>
+<div class="stage-text">
+<p class="stage-n">02 · Élévation</p>
+<h3 class="stage-t">Le transformateur élévateur</h3>
+<p class="stage-u">Jusqu’à 110 kV</p>
+<p>À la sortie de la centrale, un transformateur élève la tension. Le rapport des nombres de spires fixe le rapport des tensions, et la puissance se conserve : quand la tension monte, le courant baisse dans la même proportion.</p>
+</div>
+<div class="stage-vis">
+<svg class="net-svg" viewBox="0 0 560 230" role="img" aria-label="Transformateur : peu de spires au primaire, beaucoup au secondaire. La tension monte et le courant baisse.">
+<rect x="200" y="40" width="160" height="150" rx="6" fill="none" stroke="#5B6694" stroke-width="22"></rect>
+<g fill="none" stroke="#F2A93B" stroke-width="4"><ellipse cx="200" cy="82" rx="26" ry="8"></ellipse><ellipse cx="200" cy="104" rx="26" ry="8"></ellipse><ellipse cx="200" cy="126" rx="26" ry="8"></ellipse><ellipse cx="200" cy="148" rx="26" ry="8"></ellipse></g>
+<g fill="none" stroke="#8FB3FF" stroke-width="2.5"><ellipse cx="360" cy="62" rx="22" ry="5"></ellipse><ellipse cx="360" cy="72" rx="22" ry="5"></ellipse><ellipse cx="360" cy="82" rx="22" ry="5"></ellipse><ellipse cx="360" cy="92" rx="22" ry="5"></ellipse><ellipse cx="360" cy="102" rx="22" ry="5"></ellipse><ellipse cx="360" cy="112" rx="22" ry="5"></ellipse><ellipse cx="360" cy="122" rx="22" ry="5"></ellipse><ellipse cx="360" cy="132" rx="22" ry="5"></ellipse><ellipse cx="360" cy="142" rx="22" ry="5"></ellipse><ellipse cx="360" cy="152" rx="22" ry="5"></ellipse><ellipse cx="360" cy="162" rx="22" ry="5"></ellipse><ellipse cx="360" cy="172" rx="22" ry="5"></ellipse></g>
+<g fill="none" stroke-linecap="round"><path class="flow flow-thick" d="M20 115 H170" stroke="#F2A93B" stroke-width="7"></path><path class="flow" d="M386 115 H540" stroke="#8FB3FF" stroke-width="3"></path></g>
+<g class="g-lbl"><text x="20" y="80" fill="#F2A93B" font-weight="700">PRIMAIRE</text><text x="20" y="150" fill="#F7F3EA">quelques kV</text><text x="20" y="172" fill="#C9CEE6">courant fort</text>
+<text x="540" y="80" fill="#8FB3FF" font-weight="700" text-anchor="end">SECONDAIRE</text><text x="540" y="150" fill="#F7F3EA" text-anchor="end">110 kV</text><text x="540" y="172" fill="#C9CEE6" text-anchor="end">courant faible</text>
+<text x="280" y="224" fill="#F7F3EA" text-anchor="middle">U₂ / U₁ = N₂ / N₁   ·   U × I ≈ constant</text></g>
+</svg>
+</div>
+</li>
+
+<li class="stage">
+<span class="stage-dot" aria-hidden="true"></span>
+<div class="stage-text">
+<p class="stage-n">03 · Transport</p>
+<h3 class="stage-t">Les lignes haute tension</h3>
+<p class="stage-u">110 kV</p>
+<p>Les lignes parcourent des dizaines de kilomètres. Leurs câbles ont une résistance : ils chauffent, et ces pertes Joule valent 3 × R × I². Elles suivent le carré du courant, d’où l’intérêt de transporter sous une tension élevée.</p>
+<p class="stage-try">Baissez la tension de transport et regardez ce que deviennent les pertes.</p>
+</div>
+<div class="stage-vis">
+<svg class="net-svg" id="line-svg" viewBox="0 0 560 190" role="img" aria-label="Ligne haute tension entre deux pylônes, dont les câbles chauffent quand les pertes augmentent.">
+<g stroke="#C9CEE6" stroke-width="3" fill="none" stroke-linecap="round"><path d="M52 185 L70 40 L88 185 M40 55 H100 M48 80 H92"></path><path d="M472 185 L490 40 L508 185 M460 55 H520 M468 80 H512"></path></g>
+<g id="line-cables" fill="none" stroke="#C9CEE6" stroke-width="3"><path d="M40 55 Q250 100 460 55"></path><path d="M100 55 Q310 100 520 55"></path><path d="M92 80 Q302 124 512 80"></path></g>
+<g class="flow-group" fill="none" stroke="#F2A93B" stroke-width="3" stroke-linecap="round"><path class="flow" d="M40 55 Q250 100 460 55"></path><path class="flow" d="M100 55 Q310 100 520 55"></path><path class="flow" d="M92 80 Q302 124 512 80"></path></g>
+<g class="g-lbl" fill="#C9CEE6"><text x="70" y="24" text-anchor="middle">Centrale</text><text x="490" y="24" text-anchor="middle">Poste source</text></g>
+</svg>
+<div class="ctrl-row">
+<div class="ctrl">
+<label for="line-u">Tension de transport</label>
+<input type="range" id="line-u" min="10" max="110" step="5" value="30">
+<output id="line-u-out" for="line-u">30 kV</output>
+</div>
+<div class="ctrl">
+<label for="line-l">Longueur de la ligne</label>
+<input type="range" id="line-l" min="10" max="150" step="10" value="50">
+<output id="line-l-out" for="line-l">50 km</output>
+</div>
+</div>
+<div class="kpis" aria-live="polite">
+<div class="kpi"><span class="kpi-k">Courant</span><span class="kpi-v" id="line-i">–</span><span class="kpi-s">par phase</span></div>
+<div class="kpi"><span class="kpi-k">Pertes</span><span class="kpi-v" id="line-p">–</span><span class="kpi-s" id="line-pw">&nbsp;</span></div>
+<div class="kpi"><span class="kpi-k">Arrivée</span><span class="kpi-v" id="line-d">–</span><span class="kpi-s">au poste, sur 20 MW</span></div>
+</div>
+<div class="lossbar" aria-hidden="true"><span id="line-bar"></span></div>
+<p class="vis-note" id="line-msg">&nbsp;</p>
+<p class="vis-note">Puissance transportée : 20 MW · câbles de 0,15 Ω/km · cos φ = 0,9.</p>
+</div>
+</li>
+
+<li class="stage">
+<span class="stage-dot" aria-hidden="true"></span>
+<div class="stage-text">
+<p class="stage-n">04 · Poste source</p>
+<h3 class="stage-t">Le passage en moyenne tension</h3>
+<p class="stage-u">110 kV → moyenne tension (HTA)</p>
+<p>Au poste source, des transformateurs abaissent la tension vers la moyenne tension. Disjoncteurs, sectionneurs et protections isolent un défaut avant qu’il ne s’étende. L’énergie repart ensuite sur plusieurs départs vers les quartiers.</p>
+<p class="stage-me">C’est ce réseau que j’ai découvert de l’intérieur pendant mon stage d’ingénieur électricien à EDG.</p>
+</div>
+<div class="stage-vis">
+<svg class="net-svg" viewBox="0 0 560 240" role="img" aria-label="Schéma unifilaire d'un poste source : arrivée 110 kV, disjoncteur, transformateur abaisseur, jeu de barres moyenne tension et trois départs.">
+<g fill="none" stroke-linecap="round">
+<path class="flow" d="M280 8 V40" stroke="#8FB3FF" stroke-width="3"></path>
+<path d="M140 40 H420" stroke="#8FB3FF" stroke-width="6"></path>
+<path class="flow" d="M280 40 V60 M280 80 V93" stroke="#8FB3FF" stroke-width="3"></path>
+<path class="flow" d="M280 167 V180 M280 200 V208" stroke="#F2A93B" stroke-width="3"></path>
+<path d="M120 208 H440" stroke="#F2A93B" stroke-width="6"></path>
+<path class="flow" d="M160 208 V236 M280 208 V236 M400 208 V236" stroke="#F2A93B" stroke-width="3"></path>
+</g>
+<rect x="270" y="60" width="20" height="20" fill="none" stroke="#F7F3EA" stroke-width="2.5"></rect>
+<rect x="270" y="180" width="20" height="20" fill="none" stroke="#F7F3EA" stroke-width="2.5"></rect>
+<circle cx="280" cy="115" r="22" fill="none" stroke="#8FB3FF" stroke-width="3"></circle>
+<circle cx="280" cy="145" r="22" fill="none" stroke="#F2A93B" stroke-width="3"></circle>
+<g class="g-lbl" fill="#C9CEE6"><text x="430" y="36">110 kV</text><text x="300" y="75">disjoncteur</text><text x="312" y="134">transformateur</text><text x="300" y="195">disjoncteur</text><text x="450" y="204">HTA</text><text x="40" y="214">départs vers</text><text x="40" y="232">les quartiers</text></g>
+</svg>
+</div>
+</li>
+
+<li class="stage">
+<span class="stage-dot" aria-hidden="true"></span>
+<div class="stage-text">
+<p class="stage-n">05 · Distribution</p>
+<h3 class="stage-t">Le transformateur de quartier</h3>
+<p class="stage-u">HTA → 400 V / 230 V</p>
+<p>Au plus près des habitations, un transformateur de distribution abaisse la tension en basse tension : quatre fils, trois phases et le neutre. Entre deux phases, on mesure 400 V ; entre une phase et le neutre, 230 V, car 400 ≈ √3 × 230.</p>
+<p class="stage-try">Déplacez la sonde du voltmètre.</p>
+</div>
+<div class="stage-vis">
+<svg class="net-svg" id="dist-svg" viewBox="0 0 560 250" role="img" aria-label="Réseau basse tension à quatre fils alimentant trois maisons, avec un voltmètre.">
+<circle cx="52" cy="92" r="24" fill="none" stroke="#F2A93B" stroke-width="3"></circle>
+<circle cx="52" cy="124" r="24" fill="none" stroke="#F7F3EA" stroke-width="3"></circle>
+<g fill="none" stroke-width="3" stroke-linecap="round">
+<path class="flow" d="M80 60 H530" stroke="#F2A93B"></path>
+<path class="flow" d="M80 85 H530" stroke="#4CC38A"></path>
+<path class="flow" d="M80 110 H530" stroke="#8FB3FF"></path>
+<path d="M80 150 H530" stroke="#C9CEE6" stroke-dasharray="8 6"></path>
+<path d="M234 60 V196 M354 85 V196 M474 110 V196" stroke="rgba(247,243,234,.55)" stroke-width="2"></path>
+<path d="M246 150 V196 M366 150 V196 M486 150 V196" stroke="rgba(201,206,230,.55)" stroke-width="2"></path>
+</g>
+<g fill="#1F2B5E" stroke="#C9CEE6" stroke-width="2"><path d="M222 212 L240 196 L258 212 V240 H222 Z"></path><path d="M342 212 L360 196 L378 212 V240 H342 Z"></path><path d="M462 212 L480 196 L498 212 V240 H462 Z"></path></g>
+<g fill="#F2A93B"><rect x="234" y="220" width="12" height="10"></rect><rect x="354" y="220" width="12" height="10"></rect><rect x="474" y="220" width="12" height="10"></rect></g>
+<g class="g-lbl" font-weight="700"><text x="538" y="65" fill="#F2A93B">L1</text><text x="538" y="90" fill="#4CC38A">L2</text><text x="538" y="115" fill="#8FB3FF">L3</text><text x="538" y="155" fill="#C9CEE6">N</text><text x="52" y="172" text-anchor="middle" fill="#C9CEE6" font-weight="600">HTA / BT</text></g>
+<g id="probe-a"><line x1="128" y1="190" x2="150" y2="60" stroke="#E5654B" stroke-width="2.5"></line><circle cx="150" cy="60" r="5" fill="#E5654B"></circle></g>
+<g id="probe-b"><line id="probe-b-line" x1="170" y1="190" x2="180" y2="85" stroke="#F7F3EA" stroke-width="2.5"></line><circle id="probe-b-dot" cx="180" cy="85" r="5" fill="#F7F3EA"></circle></g>
+<rect x="104" y="188" width="96" height="52" rx="10" fill="#0E1534" stroke="#C9CEE6" stroke-width="2"></rect>
+<text id="dist-v" x="152" y="223" text-anchor="middle" fill="#F2A93B" font-size="24" font-weight="700" font-family="Space Grotesk, Arial, sans-serif">400 V</text>
+</svg>
+<div class="seg" role="group" aria-label="Position de la sonde">
+<button type="button" id="probe-pp" aria-pressed="true">Entre deux phases</button>
+<button type="button" id="probe-pn" aria-pressed="false">Entre phase et neutre</button>
+</div>
+<p class="vis-note" id="dist-msg" aria-live="polite">L1 – L2 : tension composée, 400 V.</p>
+</div>
+</li>
+
+<li class="stage">
+<span class="stage-dot" aria-hidden="true"></span>
+<div class="stage-text">
+<p class="stage-n">06 · Utilisation</p>
+<h3 class="stage-t">La prise</h3>
+<p class="stage-u">230 V · 50 Hz</p>
+<p>Chaque maison est raccordée entre une phase et le neutre, et les maisons sont réparties sur les trois phases pour équilibrer le réseau. Et quand le réseau coupe ? C’est là que le solaire et les batteries prennent le relais.</p>
+<a class="stage-link" href="#schema">Voir l’installation solaire ↓</a>
+</div>
+<div class="stage-vis stage-vis-plug">
+<svg class="net-svg plug-svg" viewBox="0 0 200 200" aria-hidden="true">
+<rect x="20" y="20" width="160" height="160" rx="34" fill="#1F2B5E" stroke="#C9CEE6" stroke-width="3"></rect>
+<circle cx="100" cy="100" r="56" fill="#16204A" stroke="#34419B" stroke-width="3"></circle>
+<circle cx="76" cy="100" r="9" fill="#0E1534"></circle><circle cx="124" cy="100" r="9" fill="#0E1534"></circle>
+<rect x="94" y="46" width="12" height="16" rx="3" fill="#C9CEE6"></rect>
+</svg>
+<p class="plug-v">230 V <span>~ 50 Hz</span></p>
+</div>
+</li>
+
+</ol>
+</div>
+</section>
+
 <section id="schema" class="schema">
 <div class="schema-head">
 <p class="eyebrow">Simulation</p>
