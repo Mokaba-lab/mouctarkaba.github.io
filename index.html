@@ -20,6 +20,7 @@ il <!DOCTYPE html>
 <a href="#realisations" style="color:#F7F3EA;text-decoration:none">Réalisations</a>
 <a href="#competences" style="color:#F7F3EA;text-decoration:none">Compétences</a>
 <a href="#parcours" style="color:#F7F3EA;text-decoration:none">Parcours</a>
+<a href="#calculateur" style="color:#F7F3EA;text-decoration:none">Calculateur</a>
 <a href="#contact" style="color:#F7F3EA;text-decoration:none">Contact</a>
 </nav>
 </header>
@@ -239,6 +240,50 @@ il <!DOCTYPE html>
 <span style="position:absolute;left:-44px;top:5px;width:14px;height:14px;border-radius:50%;background:#F2A93B;border:3px solid #16204A"></span>
 <p style="margin:0;flex:0 0 190px;font-weight:700;color:#8F5206">2017 – 2022</p>
 <div style="flex:1 1 300px"><p style="margin:0;font-family:'Space Grotesk',Arial,sans-serif;font-size:21px;font-weight:600;line-height:1.3">Ingénieur d’État en génie électrique</p><p style="margin:2px 0 0;color:#4B5373">Université Kofi Annan de Guinée</p></div></div>
+</div>
+</section>
+
+<section id="calculateur" class="sec calc-sec">
+<div class="calc-wrap">
+<p class="eyebrow">Calculateur</p>
+<h2 class="h2">Dimensionnez votre installation</h2>
+<p class="lead">Listez vos appareils : je calcule la puissance de panneaux, les batteries pour un jour d’autonomie et l’onduleur dont vous avez besoin.</p>
+<noscript><p class="calc-noscript">Le calculateur nécessite JavaScript. Écrivez-moi directement pour une étude : <a href="mailto:mocktarkba@gmail.com">mocktarkba@gmail.com</a>.</p></noscript>
+<div class="calc" id="calc" hidden>
+<div class="card calc-card calc-list">
+<div class="calc-head" aria-hidden="true"><span>Appareil</span><span>Qté</span><span>Puissance (W)</span><span>Heures / jour</span><span></span></div>
+<div id="calc-rows" class="calc-rows"></div>
+<div class="calc-add">
+<label for="calc-preset" class="sr-only">Appareil à ajouter</label>
+<select id="calc-preset" class="calc-select"></select>
+<button type="button" id="calc-add-btn" class="calc-btn">+ Ajouter</button>
+</div>
+<button type="button" id="calc-reset" class="calc-link">Revenir à l’exemple de départ</button>
+</div>
+<a href="#calc-res" class="calc-mini" id="calc-mini" aria-hidden="true" tabindex="-1"><span><b id="mini-energy">–</b> kWh/j</span><span><b id="mini-pv">–</b></span><span><b id="mini-bat">–</b></span><span class="mini-go">Détail ↓</span></a>
+<aside class="card calc-card calc-res" id="calc-res" aria-labelledby="calc-res-title">
+<p class="res-k" id="calc-res-title">Votre consommation</p>
+<p class="res-big"><span id="r-energy">–</span> <span class="res-unit">kWh / jour</span></p>
+<div class="res-grid" aria-live="polite">
+<div class="res"><span class="res-k">Panneaux</span><span class="res-v" id="r-pv">–</span><span class="res-s" id="r-pv-s">&nbsp;</span></div>
+<div class="res"><span class="res-k">Batteries</span><span class="res-v" id="r-bat">–</span><span class="res-s" id="r-bat-s">&nbsp;</span></div>
+<div class="res"><span class="res-k">Onduleur</span><span class="res-v" id="r-inv">–</span><span class="res-s" id="r-inv-s">&nbsp;</span></div>
+</div>
+<a id="calc-cta" class="calc-cta" href="mailto:mocktarkba@gmail.com">Recevoir une étude détaillée</a>
+<p class="calc-note">Pré-dimensionnement indicatif. Une étude sur site (bilan de puissance, ombrage, saisons) affine ces valeurs.</p>
+<details class="calc-hyp">
+<summary>Hypothèses de calcul</summary>
+<ul>
+<li>Ensoleillement moyen en Guinée : 5 kWh/m²/jour, soit environ 5 heures de plein soleil (moyenne annuelle, plus faible en saison des pluies).</li>
+<li>Rendement global du système (chaleur, câbles, onduleur) : 75 %.</li>
+<li>Autonomie : 1 jour sans soleil.</li>
+<li>Batteries lithium (LiFePO4) : décharge utile 80 %, rendement 90 %. Tension : 12 V sous 1 kWc, 24 V jusqu’à 3 kWc, 48 V au-delà.</li>
+<li>Modules de 550 Wc, environ 2,6 m² chacun.</li>
+<li>Onduleur : 70 % des appareils en marche en même temps, marge de 25 %, cos φ 0,8, et au moins 1,25 fois l’appareil le plus puissant.</li>
+</ul>
+</details>
+</aside>
+</div>
 </div>
 </section>
 

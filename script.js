@@ -324,3 +324,205 @@
     });
   });
 })();
+
+/* ---------- Calculateur de dimensionnement ---------- */
+(function () {
+  'use strict';
+  var root = document.getElementById('calc');
+  if (!root) return;
+  root.hidden = false;
+
+  // Hypothèses (voir le bloc « Hypothèses de calcul » de la page)
+  var SUN_HOURS = 5;        // kWh/m²/jour, moyenne annuelle en Guinée
+  var PR = 0.75;            // rendement global du système
+  var AUTONOMY = 1;         // jours sans soleil
+  var DOD = 0.8;            // décharge utile des batteries lithium
+  var BAT_EFF = 0.9;        // rendement des batteries
+  var MODULE_WC = 550;      // puissance d'un module
+  var MODULE_M2 = 2.6;      // surface d'un module
+  var SIMULT = 0.7, MARGIN = 1.25, COSPHI = 0.8;
+  var INV_SIZES = [0.5, 1, 1.5, 2, 3, 3.5, 5, 6, 8, 10, 12, 15, 20, 25, 30];
+  var EMAIL = 'mocktarkba@gmail.com';
+
+  var PRESETS = [
+    { n: 'Ampoule LED', w: 10, h: 6 },
+    { n: 'Ventilateur', w: 60, h: 8 },
+    { n: 'Télévision', w: 100, h: 5 },
+    { n: 'Réfrigérateur', w: 150, h: 10 },
+    { n: 'Congélateur', w: 200, h: 12 },
+    { n: 'Climatiseur 1 CV', w: 900, h: 6 },
+    { n: 'Ordinateur portable', w: 65, h: 6 },
+    { n: 'Box internet / routeur', w: 15, h: 24 },
+    { n: 'Chargeur de téléphone', w: 10, h: 3 },
+    { n: 'Pompe à eau', w: 750, h: 1 },
+    { n: 'Machine à laver', w: 500, h: 1 },
+    { n: 'Fer à repasser', w: 1000, h: 0.5 },
+    { n: 'Autre appareil', w: 100, h: 1 }
+  ];
+  var EXAMPLE = [['Ampoule LED', 8], ['Ventilateur', 3], ['Télévision', 1], ['Réfrigérateur', 1],
+                 ['Box internet / routeur', 1], ['Chargeur de téléphone', 3], ['Ordinateur portable', 1]];
+
+  var rowsEl = document.getElementById('calc-rows'), select = document.getElementById('calc-preset');
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = function (n, d) { return n.toFixed(d).replace('.', ','); };
+  var preset = function (name) { return PRESETS.filter(function (p) { return p.n === name; })[0]; };
+  var num = function (el, min) { var v = parseFloat(String(el.value).replace(',', '.')); return isFinite(v) && v >= min ? v : 0; };
+  var uid = 0;
+
+  PRESETS.forEach(function (p, i) {
+    var o = document.createElement('option');
+    o.value = i;
+    o.textContent = p.n + ' (' + p.w + ' W)';
+    select.appendChild(o);
+  });
+
+  function field(cls, label, type, value, attrs) {
+    var id = 'c' + (++uid);
+    var lab = document.createElement('label');
+    lab.className = 'c-f ' + cls;
+    lab.setAttribute('for', id);
+    lab.innerHTML = '<span class="c-l"></span>';
+    lab.firstChild.textContent = label;
+    var inp = document.createElement('input');
+    inp.id = id; inp.type = type; inp.value = value;
+    for (var k in attrs) inp.setAttribute(k, attrs[k]);
+    lab.appendChild(inp);
+    return lab;
+  }
+
+  function addRow(p, qty, animate) {
+    var row = document.createElement('div');
+    row.className = 'calc-row' + (animate ? ' adding' : '');
+    row.appendChild(field('c-name', 'Appareil', 'text', p.n, { maxlength: 40, autocomplete: 'off' }));
+    row.appendChild(field('c-qty', 'Qté', 'number', qty, { min: 0, step: 1, inputmode: 'numeric' }));
+    row.appendChild(field('c-w', 'Watts', 'number', p.w, { min: 0, step: 1, inputmode: 'decimal' }));
+    row.appendChild(field('c-h', 'h / jour', 'number', p.h, { min: 0, max: 24, step: 0.5, inputmode: 'decimal' }));
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'c-del'; del.textContent = '×';
+    del.setAttribute('aria-label', 'Retirer ' + p.n);
+    row.appendChild(del);
+    rowsEl.appendChild(row);
+    return row;
+  }
+
+  function loadExample() {
+    rowsEl.innerHTML = '';
+    EXAMPLE.forEach(function (e) { addRow(preset(e[0]), e[1], false); });
+    compute();
+  }
+
+  function read() {
+    return Array.prototype.map.call(rowsEl.querySelectorAll('.calc-row'), function (r) {
+      return {
+        n: r.querySelector('.c-name input').value.trim() || 'Appareil',
+        q: Math.round(num(r.querySelector('.c-qty input'), 0)),
+        w: num(r.querySelector('.c-w input'), 0),
+        h: Math.min(24, num(r.querySelector('.c-h input'), 0))
+      };
+    }).filter(function (a) { return a.q > 0 && a.w > 0; });
+  }
+
+  var last = {};
+  function set(id, text) {
+    var el = $(id);
+    if (el.textContent === text) return;
+    el.textContent = text;
+    if (el.classList.contains('res-v') && last[id] !== undefined) {
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+    last[id] = text;
+  }
+
+  var result = null;
+  function compute() {
+    var items = read();
+    var wh = 0, pSum = 0, pMax = 0;
+    items.forEach(function (a) {
+      wh += a.q * a.w * a.h;
+      pSum += a.q * a.w;
+      pMax = Math.max(pMax, a.w);
+    });
+    var kwh = wh / 1000;
+    if (kwh <= 0) {
+      set('r-energy', '0'); set('r-pv', '–'); set('r-pv-s', 'ajoutez un appareil');
+      set('r-bat', '–'); set('r-bat-s', ' '); set('r-inv', '–'); set('r-inv-s', ' ');
+      $('mini-energy').textContent = '0'; $('mini-pv').textContent = '–'; $('mini-bat').textContent = '–';
+      result = null; updateCta(items); return;
+    }
+    var kwc = kwh / (SUN_HOURS * PR);
+    var modules = Math.max(1, Math.ceil(kwc * 1000 / MODULE_WC));
+    var kwcInst = modules * MODULE_WC / 1000;
+    var batKwh = kwh * AUTONOMY / (DOD * BAT_EFF);
+    var kvaNeed = Math.max(pSum * SIMULT, pMax) * MARGIN / COSPHI / 1000;
+    var kva = INV_SIZES.filter(function (s) { return s >= kvaNeed; })[0];
+    // Tension du parc batteries selon la puissance installée (limite le courant)
+    var volt = kwcInst < 1 ? 12 : kwcInst <= 3 ? 24 : 48;
+    var ah = Math.ceil(batKwh * 1000 / volt / 10) * 10;
+
+    $('mini-energy').textContent = fmt(kwh, 1);
+    $('mini-pv').textContent = fmt(kwcInst, 2) + ' kWc';
+    $('mini-bat').textContent = fmt(batKwh, 1) + ' kWh';
+    set('r-energy', fmt(kwh, 1));
+    set('r-pv', fmt(kwcInst, 2) + ' kWc');
+    set('r-pv-s', modules + ' module' + (modules > 1 ? 's' : '') + ' de ' + MODULE_WC + ' Wc · ≈ ' + Math.ceil(modules * MODULE_M2) + ' m² de toiture');
+    set('r-bat', fmt(batKwh, 1) + ' kWh');
+    set('r-bat-s', 'soit ≈ ' + ah + ' Ah en ' + volt + ' V, 1 jour d’autonomie');
+    set('r-inv', kva ? fmt(kva, kva % 1 ? 1 : 0) + ' kVA' : '> 30 kVA');
+    set('r-inv-s', kva ? 'pour ' + fmt(pSum / 1000, 1) + ' kW d’appareils branchés' : 'installation à étudier sur site');
+    result = { kwh: kwh, kwc: kwcInst, modules: modules, bat: batKwh, ah: ah, volt: volt, kva: kva };
+    updateCta(items);
+  }
+
+  function updateCta(items) {
+    var lines = ['Bonjour,', '', 'Je souhaite une étude pour une installation solaire.', '', 'Mes appareils :'];
+    items.forEach(function (a) {
+      lines.push('- ' + a.q + ' × ' + a.n + ' (' + a.w + ' W, ' + fmt(a.h, a.h % 1 ? 1 : 0) + ' h/jour)');
+    });
+    if (result) {
+      lines.push('', 'Estimation du calculateur :',
+        '- Consommation : ' + fmt(result.kwh, 1) + ' kWh/jour',
+        '- Panneaux : ' + fmt(result.kwc, 2) + ' kWc (' + result.modules + ' modules de ' + MODULE_WC + ' Wc)',
+        '- Batteries : ' + fmt(result.bat, 1) + ' kWh (≈ ' + result.ah + ' Ah en ' + result.volt + ' V)',
+        '- Onduleur : ' + (result.kva ? fmt(result.kva, result.kva % 1 ? 1 : 0) + ' kVA' : 'plus de 30 kVA'));
+    }
+    lines.push('', 'Lieu du projet : ', 'Téléphone : ');
+    $('calc-cta').href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('Demande d’étude solaire') +
+      '&body=' + encodeURIComponent(lines.join('\n'));
+  }
+
+  rowsEl.addEventListener('input', compute);
+  rowsEl.addEventListener('click', function (e) {
+    var del = e.target.closest('.c-del');
+    if (!del) return;
+    var row = del.closest('.calc-row');
+    var next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    compute();
+    // Garde le focus clavier à un endroit logique
+    (next ? next.querySelector('.c-del') : select).focus();
+  });
+  $('calc-add-btn').addEventListener('click', function () {
+    var p = PRESETS[+select.value];
+    var row = addRow(p, 1, !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    compute();
+    row.querySelector('.c-qty input').focus();
+  });
+  $('calc-reset').addEventListener('click', loadExample);
+
+  // Mobile : résumé collé en bas tant que la liste est visible et les résultats non
+  var mini = $('calc-mini'), listVisible = false, resVisible = false;
+  function syncMini() {
+    var on = listVisible && !resVisible;
+    mini.classList.toggle('show', on);
+    mini.setAttribute('aria-hidden', on ? 'false' : 'true');
+    mini.tabIndex = on ? 0 : -1;
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) { listVisible = en[0].isIntersecting; syncMini(); }, { threshold: 0.15 })
+      .observe(root.querySelector('.calc-list'));
+    new IntersectionObserver(function (en) { resVisible = en[0].isIntersecting; syncMini(); }, { threshold: 0.05 })
+      .observe($('calc-res'));
+  }
+
+  loadExample();
+})();
