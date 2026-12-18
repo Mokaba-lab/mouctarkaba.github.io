@@ -1,0 +1,10 @@
+CV — comment le modifier
+
+1. Modifier le texte dans cv-fr.html (français) ou cv-en.html (anglais).
+   La mise en page est dans cv.css.
+2. Régénérer le PDF avec Microsoft Edge, depuis ce dossier (PowerShell) :
+
+   & "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --no-pdf-header-footer --print-to-pdf="$PWD\CV-Mouctar-KABA.pdf" "file:///$($PWD -replace '\\','/')/cv-fr.html"
+   & "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --no-pdf-header-footer --print-to-pdf="$PWD\CV-Mouctar-KABA-EN.pdf" "file:///$($PWD -replace '\\','/')/cv-en.html"
+
+3. Vérifier que le PDF tient sur une page.

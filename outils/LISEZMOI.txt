@@ -1,0 +1,16 @@
+Version anglaise du site — comment la mettre à jour
+
+La page anglaise (en/index.html) est générée à partir de la page française (index.html).
+Ne la modifiez pas à la main : vos changements seraient écrasés à la prochaine génération.
+
+1. Modifiez la page française index.html.
+2. Si vous avez ajouté ou changé un texte, ajoutez sa traduction dans outils/en-map.json
+   (format : "texte français": "English text").
+3. Depuis la racine du projet, lancez :
+
+   node outils/build-en.js index.html outils/en-map.json en/index.html
+
+   Le script signale les traductions qui n'ont pas trouvé leur texte dans la page.
+
+Les textes générés par le JavaScript (simulation, calculateur, réseau) sont traduits
+directement dans script.js, avec la fonction tr('français', 'English').

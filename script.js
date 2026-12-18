@@ -1,3 +1,8 @@
+/* Langue de la page : les textes générés suivent l'attribut lang (français par défaut) */
+var PAGE_EN = document.documentElement.lang === 'en';
+function tr(fr, en) { return PAGE_EN ? en : fr; }
+function decimal(n, d) { var s = n.toFixed(d); return PAGE_EN ? s : s.replace('.', ','); }
+
 (function () {
   'use strict';
 
@@ -8,7 +13,7 @@
   // sans JavaScript, ou avec animations réduites, tout reste visible tel quel.
   if (hasIO && !reduceMotion) document.documentElement.classList.add('fx');
 
-  function fmt(n, dec) { return n.toFixed(dec).replace('.', ','); }
+  var fmt = decimal;
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 
   /* ---------- Compétences : focus au toucher (iPhone/iPad) ---------- */
@@ -222,21 +227,23 @@
     $('sim-time').textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
     $('sim-icon').textContent = day > 0.2 ? '☀' : '☾';
     $('m-pv').textContent = fmt(s.pv, 1) + ' kW';
-    $('m-pv-s').textContent = s.curtailed > 0.05 ? (s.soc > 0.99 ? 'bridée : batteries pleines' : 'bridée : surplus non stockable')
-      : s.pv > 0.05 ? Math.round(s.pv / 15.2 * 100) + ' % de la crête' : 'pas de production';
-    $('m-bat').textContent = Math.round(s.soc * 100) + ' %';
+    $('m-pv-s').textContent = s.curtailed > 0.05
+      ? (s.soc > 0.99 ? tr('bridée : batteries pleines', 'curtailed: batteries full') : tr('bridée : surplus non stockable', 'curtailed: surplus cannot be stored'))
+      : s.pv > 0.05 ? Math.round(s.pv / 15.2 * 100) + tr(' % de la crête', '% of peak') : tr('pas de production', 'no production');
+    $('m-bat').textContent = Math.round(s.soc * 100) + tr(' %', '%');
     var aut = autonomy();
     $('m-bat-s').textContent = s.outage && s.bat < -0.05 && isFinite(aut)
-      ? 'autonomie ≈ ' + (aut >= 1 ? Math.round(aut) + ' h' : Math.round(aut * 60) + ' min')
-      : s.bat > 0.05 ? 'en charge, ' + fmt(s.bat, 1) + ' kW'
-      : s.bat < -0.05 ? 'en décharge, ' + fmt(-s.bat, 1) + ' kW' : (s.soc > 0.99 ? 'pleine' : 'au repos');
+      ? tr('autonomie ≈ ', 'backup ≈ ') + (aut >= 1 ? Math.round(aut) + ' h' : Math.round(aut * 60) + ' min')
+      : s.bat > 0.05 ? tr('en charge, ', 'charging, ') + fmt(s.bat, 1) + ' kW'
+      : s.bat < -0.05 ? tr('en décharge, ', 'discharging, ') + fmt(-s.bat, 1) + ' kW'
+      : (s.soc > 0.99 ? tr('pleine', 'full') : tr('au repos', 'idle'));
     $('m-load').textContent = fmt(s.load, 1) + ' kW';
-    $('m-load-s').textContent = dark ? 'délestage en cours'
-      : s.outage ? 'site toujours alimenté'
-      : (s.h >= 18 && s.h < 23) ? 'pic du soir' : (s.h >= 6.5 && s.h < 9.5) ? 'pic du matin' : 'consommation de base';
-    $('m-grid').textContent = s.outage ? 'Coupé' : Math.abs(s.grid) > 0.05 ? fmt(Math.abs(s.grid), 1) + ' kW' : '0,0 kW';
-    $('m-grid-s').textContent = s.outage ? 'coupure du réseau'
-      : s.grid > 0.05 ? 'surplus injecté' : s.grid < -0.05 ? 'achat au réseau' : 'aucun échange';
+    $('m-load-s').textContent = dark ? tr('délestage en cours', 'load shedding')
+      : s.outage ? tr('site toujours alimenté', 'site still powered')
+      : (s.h >= 18 && s.h < 23) ? tr('pic du soir', 'evening peak') : (s.h >= 6.5 && s.h < 9.5) ? tr('pic du matin', 'morning peak') : tr('consommation de base', 'base load');
+    $('m-grid').textContent = s.outage ? tr('Coupé', 'Down') : fmt(Math.abs(s.grid) > 0.05 ? Math.abs(s.grid) : 0, 1) + ' kW';
+    $('m-grid-s').textContent = s.outage ? tr('coupure du réseau', 'grid outage')
+      : s.grid > 0.05 ? tr('surplus injecté', 'surplus exported') : s.grid < -0.05 ? tr('achat au réseau', 'imported from grid') : tr('aucun échange', 'no exchange');
   }
 
   // Boucle d'animation : une journée en 40 secondes, en pause hors écran
@@ -253,8 +260,8 @@
   function sync() {
     var run = playing && visible;
     panel.classList.toggle('paused', !playing);
-    btn.textContent = playing ? 'Pause' : 'Lecture';
-    btn.setAttribute('aria-label', playing ? 'Mettre la simulation en pause' : 'Lancer la simulation');
+    btn.textContent = playing ? 'Pause' : tr('Lecture', 'Play');
+    btn.setAttribute('aria-label', playing ? tr('Mettre la simulation en pause', 'Pause the simulation') : tr('Lancer la simulation', 'Play the simulation'));
     if (run && !raf) { last = 0; raf = requestAnimationFrame(frame); }
     if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
@@ -266,14 +273,16 @@
     state.outage = on;
     panel.classList.toggle('outage', on);
     cutBtn.setAttribute('aria-pressed', on);
-    cutBtn.innerHTML = on ? 'Rétablir le réseau' : '<span aria-hidden="true">⚡</span> Simuler une coupure';
-    invTxt.textContent = on ? 'SECOURS' : 'DC → AC';
+    cutBtn.innerHTML = on ? tr('Rétablir le réseau', 'Restore the grid') : '<span aria-hidden="true">⚡</span> ' + tr('Simuler une coupure', 'Simulate an outage');
+    invTxt.textContent = on ? tr('SECOURS', 'BACKUP') : 'DC → AC';
     if (on && !reduceMotion) {
       panel.classList.remove('blink'); void panel.offsetWidth; panel.classList.add('blink');
     }
     tip.innerHTML = on
-      ? '<b>Coupure du réseau.</b> L’onduleur bascule en secours et les batteries alimentent seules le site, sans interruption. C’est ce que je dimensionne : assez de stockage pour traverser les délestages.'
-      : '<b>Réseau rétabli.</b> L’installation se resynchronise : le surplus repart sur le réseau, qui complète à nouveau les batteries la nuit.';
+      ? tr('<b>Coupure du réseau.</b> L’onduleur bascule en secours et les batteries alimentent seules le site, sans interruption. C’est ce que je dimensionne : assez de stockage pour traverser les délestages.',
+           '<b>Grid outage.</b> The inverter switches to backup and the batteries power the site on their own, with no interruption. That is what I size for: enough storage to ride through power cuts.')
+      : tr('<b>Réseau rétabli.</b> L’installation se resynchronise : le surplus repart sur le réseau, qui complète à nouveau les batteries la nuit.',
+           '<b>Grid restored.</b> The system resynchronises: the surplus flows back to the grid, which tops up the batteries again at night.');
     nodes.forEach(function (n) { n.classList.remove('active'); });
     step(0); render(0);
   }
@@ -301,7 +310,13 @@
 
   // Bulles d'explication au survol, au focus ou au toucher
   var tip = $('schema-tip'), defaultTip = tip.innerHTML;
-  var tips = {
+  var tips = PAGE_EN ? {
+    pv: '<b>PV panels.</b> Module selection and peak power sizing in PVsyst, with shading analysis. Example: 15.2 kWp on the Coyah project.',
+    inv: '<b>Inverter.</b> It converts the panels’ direct current into alternating current. I size it during design, then check it during preventive maintenance on TotalEnergies sites.',
+    bat: '<b>Batteries.</b> They store the day’s surplus for the night. Storage sizing for both off-grid and grid-tied systems, on TotalEnergies stations.',
+    load: '<b>Consumption.</b> Everything starts with the site’s load assessment: service stations, villas, telecom shelters. It sets the size of the whole system.',
+    grid: '<b>Grid.</b> In grid-tied mode, the surplus goes to the grid once the batteries are full; at night, the grid tops up storage if needed.'
+  } : {
     pv: '<b>Panneaux PV.</b> Choix des modules et calcul de la puissance crête sous PVsyst, avec étude d’ombrage. Exemple : 15,2 kWc sur le chantier de Coyah.',
     inv: '<b>Onduleur.</b> Il convertit le courant continu des panneaux en courant alternatif. Je le dimensionne en étude, puis je le contrôle lors des maintenances préventives des sites TotalEnergies.',
     bat: '<b>Batteries.</b> Elles stockent le surplus de la journée pour la nuit. Dimensionnement du stockage en site isolé comme en injection réseau, sur les stations TotalEnergies.',
@@ -345,27 +360,27 @@
   var EMAIL = 'mocktarkba@gmail.com';
 
   var PRESETS = [
-    { n: 'Ampoule LED', w: 10, h: 6 },
-    { n: 'Ventilateur', w: 60, h: 8 },
-    { n: 'Télévision', w: 100, h: 5 },
-    { n: 'Réfrigérateur', w: 150, h: 10 },
-    { n: 'Congélateur', w: 200, h: 12 },
-    { n: 'Climatiseur 1 CV', w: 900, h: 6 },
-    { n: 'Ordinateur portable', w: 65, h: 6 },
-    { n: 'Box internet / routeur', w: 15, h: 24 },
-    { n: 'Chargeur de téléphone', w: 10, h: 3 },
-    { n: 'Pompe à eau', w: 750, h: 1 },
-    { n: 'Machine à laver', w: 500, h: 1 },
-    { n: 'Fer à repasser', w: 1000, h: 0.5 },
-    { n: 'Autre appareil', w: 100, h: 1 }
+    { n: tr('Ampoule LED', 'LED bulb'), w: 10, h: 6 },
+    { n: tr('Ventilateur', 'Fan'), w: 60, h: 8 },
+    { n: tr('Télévision', 'Television'), w: 100, h: 5 },
+    { n: tr('Réfrigérateur', 'Refrigerator'), w: 150, h: 10 },
+    { n: tr('Congélateur', 'Freezer'), w: 200, h: 12 },
+    { n: tr('Climatiseur 1 CV', 'Air conditioner 1 HP'), w: 900, h: 6 },
+    { n: tr('Ordinateur portable', 'Laptop'), w: 65, h: 6 },
+    { n: tr('Box internet / routeur', 'Internet box / router'), w: 15, h: 24 },
+    { n: tr('Chargeur de téléphone', 'Phone charger'), w: 10, h: 3 },
+    { n: tr('Pompe à eau', 'Water pump'), w: 750, h: 1 },
+    { n: tr('Machine à laver', 'Washing machine'), w: 500, h: 1 },
+    { n: tr('Fer à repasser', 'Iron'), w: 1000, h: 0.5 },
+    { n: tr('Autre appareil', 'Other appliance'), w: 100, h: 1 }
   ];
-  var EXAMPLE = [['Ampoule LED', 8], ['Ventilateur', 3], ['Télévision', 1], ['Réfrigérateur', 1],
-                 ['Box internet / routeur', 1], ['Chargeur de téléphone', 3], ['Ordinateur portable', 1]];
+  // Exemple de départ : [indice dans PRESETS, quantité]
+  var EXAMPLE = [[0, 8], [1, 3], [2, 1], [3, 1], [7, 1], [8, 3], [6, 1]];
 
   var rowsEl = document.getElementById('calc-rows'), select = document.getElementById('calc-preset');
   var $ = function (id) { return document.getElementById(id); };
-  var fmt = function (n, d) { return n.toFixed(d).replace('.', ','); };
-  var preset = function (name) { return PRESETS.filter(function (p) { return p.n === name; })[0]; };
+  var fmt = decimal;
+  var KWP = tr(' kWc', ' kWp'), WP = tr(' Wc', ' Wp');
   var num = function (el, min) { var v = parseFloat(String(el.value).replace(',', '.')); return isFinite(v) && v >= min ? v : 0; };
   var uid = 0;
 
@@ -393,13 +408,13 @@
   function addRow(p, qty, animate) {
     var row = document.createElement('div');
     row.className = 'calc-row' + (animate ? ' adding' : '');
-    row.appendChild(field('c-name', 'Appareil', 'text', p.n, { maxlength: 40, autocomplete: 'off' }));
-    row.appendChild(field('c-qty', 'Qté', 'number', qty, { min: 0, step: 1, inputmode: 'numeric' }));
+    row.appendChild(field('c-name', tr('Appareil', 'Appliance'), 'text', p.n, { maxlength: 40, autocomplete: 'off' }));
+    row.appendChild(field('c-qty', tr('Qté', 'Qty'), 'number', qty, { min: 0, step: 1, inputmode: 'numeric' }));
     row.appendChild(field('c-w', 'Watts', 'number', p.w, { min: 0, step: 1, inputmode: 'decimal' }));
-    row.appendChild(field('c-h', 'h / jour', 'number', p.h, { min: 0, max: 24, step: 0.5, inputmode: 'decimal' }));
+    row.appendChild(field('c-h', tr('h / jour', 'h / day'), 'number', p.h, { min: 0, max: 24, step: 0.5, inputmode: 'decimal' }));
     var del = document.createElement('button');
     del.type = 'button'; del.className = 'c-del'; del.textContent = '×';
-    del.setAttribute('aria-label', 'Retirer ' + p.n);
+    del.setAttribute('aria-label', tr('Retirer ', 'Remove ') + p.n);
     row.appendChild(del);
     rowsEl.appendChild(row);
     return row;
@@ -407,14 +422,14 @@
 
   function loadExample() {
     rowsEl.innerHTML = '';
-    EXAMPLE.forEach(function (e) { addRow(preset(e[0]), e[1], false); });
+    EXAMPLE.forEach(function (e) { addRow(PRESETS[e[0]], e[1], false); });
     compute();
   }
 
   function read() {
     return Array.prototype.map.call(rowsEl.querySelectorAll('.calc-row'), function (r) {
       return {
-        n: r.querySelector('.c-name input').value.trim() || 'Appareil',
+        n: r.querySelector('.c-name input').value.trim() || tr('Appareil', 'Appliance'),
         q: Math.round(num(r.querySelector('.c-qty input'), 0)),
         w: num(r.querySelector('.c-w input'), 0),
         h: Math.min(24, num(r.querySelector('.c-h input'), 0))
@@ -444,7 +459,7 @@
     });
     var kwh = wh / 1000;
     if (kwh <= 0) {
-      set('r-energy', '0'); set('r-pv', '–'); set('r-pv-s', 'ajoutez un appareil');
+      set('r-energy', '0'); set('r-pv', '–'); set('r-pv-s', tr('ajoutez un appareil', 'add an appliance'));
       set('r-bat', '–'); set('r-bat-s', ' '); set('r-inv', '–'); set('r-inv-s', ' ');
       $('mini-energy').textContent = '0'; $('mini-pv').textContent = '–'; $('mini-bat').textContent = '–';
       result = null; updateCta(items); return;
@@ -460,33 +475,35 @@
     var ah = Math.ceil(batKwh * 1000 / volt / 10) * 10;
 
     $('mini-energy').textContent = fmt(kwh, 1);
-    $('mini-pv').textContent = fmt(kwcInst, 2) + ' kWc';
+    $('mini-pv').textContent = fmt(kwcInst, 2) + KWP;
     $('mini-bat').textContent = fmt(batKwh, 1) + ' kWh';
     set('r-energy', fmt(kwh, 1));
-    set('r-pv', fmt(kwcInst, 2) + ' kWc');
-    set('r-pv-s', modules + ' module' + (modules > 1 ? 's' : '') + ' de ' + MODULE_WC + ' Wc · ≈ ' + Math.ceil(modules * MODULE_M2) + ' m² de toiture');
+    set('r-pv', fmt(kwcInst, 2) + KWP);
+    set('r-pv-s', modules + ' module' + (modules > 1 ? 's' : '') + tr(' de ', ' of ') + MODULE_WC + WP + ' · ≈ ' + Math.ceil(modules * MODULE_M2) + tr(' m² de toiture', ' m² of roof'));
     set('r-bat', fmt(batKwh, 1) + ' kWh');
-    set('r-bat-s', 'soit ≈ ' + ah + ' Ah en ' + volt + ' V, 1 jour d’autonomie');
+    set('r-bat-s', tr('soit ≈ ', 'i.e. ≈ ') + ah + tr(' Ah en ', ' Ah at ') + volt + tr(' V, 1 jour d’autonomie', ' V, 1 day of autonomy'));
     set('r-inv', kva ? fmt(kva, kva % 1 ? 1 : 0) + ' kVA' : '> 30 kVA');
-    set('r-inv-s', kva ? 'pour ' + fmt(pSum / 1000, 1) + ' kW d’appareils branchés' : 'installation à étudier sur site');
+    set('r-inv-s', kva ? tr('pour ', 'for ') + fmt(pSum / 1000, 1) + tr(' kW d’appareils branchés', ' kW of connected appliances') : tr('installation à étudier sur site', 'needs an on-site study'));
     result = { kwh: kwh, kwc: kwcInst, modules: modules, bat: batKwh, ah: ah, volt: volt, kva: kva };
     updateCta(items);
   }
 
   function updateCta(items) {
-    var lines = ['Bonjour,', '', 'Je souhaite une étude pour une installation solaire.', '', 'Mes appareils :'];
+    var lines = PAGE_EN
+      ? ['Hello,', '', 'I would like a study for a solar installation.', '', 'My appliances:']
+      : ['Bonjour,', '', 'Je souhaite une étude pour une installation solaire.', '', 'Mes appareils :'];
     items.forEach(function (a) {
-      lines.push('- ' + a.q + ' × ' + a.n + ' (' + a.w + ' W, ' + fmt(a.h, a.h % 1 ? 1 : 0) + ' h/jour)');
+      lines.push('- ' + a.q + ' × ' + a.n + ' (' + a.w + ' W, ' + fmt(a.h, a.h % 1 ? 1 : 0) + tr(' h/jour)', ' h/day)'));
     });
     if (result) {
-      lines.push('', 'Estimation du calculateur :',
-        '- Consommation : ' + fmt(result.kwh, 1) + ' kWh/jour',
-        '- Panneaux : ' + fmt(result.kwc, 2) + ' kWc (' + result.modules + ' modules de ' + MODULE_WC + ' Wc)',
-        '- Batteries : ' + fmt(result.bat, 1) + ' kWh (≈ ' + result.ah + ' Ah en ' + result.volt + ' V)',
-        '- Onduleur : ' + (result.kva ? fmt(result.kva, result.kva % 1 ? 1 : 0) + ' kVA' : 'plus de 30 kVA'));
+      lines.push('', tr('Estimation du calculateur :', 'Calculator estimate:'),
+        tr('- Consommation : ', '- Consumption: ') + fmt(result.kwh, 1) + tr(' kWh/jour', ' kWh/day'),
+        tr('- Panneaux : ', '- Panels: ') + fmt(result.kwc, 2) + KWP + ' (' + result.modules + tr(' modules de ', ' modules of ') + MODULE_WC + WP + ')',
+        tr('- Batteries : ', '- Batteries: ') + fmt(result.bat, 1) + ' kWh (≈ ' + result.ah + tr(' Ah en ', ' Ah at ') + result.volt + ' V)',
+        tr('- Onduleur : ', '- Inverter: ') + (result.kva ? fmt(result.kva, result.kva % 1 ? 1 : 0) + ' kVA' : tr('plus de 30 kVA', 'over 30 kVA')));
     }
-    lines.push('', 'Lieu du projet : ', 'Téléphone : ');
-    $('calc-cta').href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('Demande d’étude solaire') +
+    lines.push('', tr('Lieu du projet : ', 'Project location: '), tr('Téléphone : ', 'Phone: '));
+    $('calc-cta').href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(tr('Demande d’étude solaire', 'Solar study request')) +
       '&body=' + encodeURIComponent(lines.join('\n'));
   }
 
@@ -535,8 +552,8 @@
   var hasIO = 'IntersectionObserver' in window;
   var $ = function (id) { return document.getElementById(id); };
   var clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
-  var fmt = function (n, d) { return n.toFixed(d).replace('.', ','); };
-  var thousands = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+  var fmt = decimal;
+  var thousands = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, PAGE_EN ? ',' : ' '); };
 
   /* Ligne du trajet qui s'allume au défilement */
   if (hasIO && !reduce) {
@@ -575,7 +592,7 @@
   }
   function altLabel() {
     var f = rpm / 60;
-    out.textContent = thousands(rpm) + ' tr/min · ' + fmt(f, f % 1 ? 1 : 0) + ' Hz' + (f === 50 ? ' ✓' : '');
+    out.textContent = thousands(rpm) + tr(' tr/min · ', ' rpm · ') + fmt(f, f % 1 ? 1 : 0) + ' Hz' + (f === 50 ? ' ✓' : '');
     out.classList.toggle('ok', f === 50);
   }
   function altFrame(now) {
@@ -611,8 +628,8 @@
     $('line-u-out').textContent = uIn.value + ' kV';
     $('line-l-out').textContent = lIn.value + ' km';
     $('line-i').textContent = thousands(I) + ' A';
-    $('line-p').textContent = (pct >= 1 ? '> 100' : fmt(pct * 100, pct < 0.1 ? 1 : 0)) + ' %';
-    $('line-pw').textContent = loss >= 1e6 ? fmt(loss / 1e6, loss >= 1e8 ? 0 : 1) + ' MW en chaleur' : thousands(loss / 1e3) + ' kW en chaleur';
+    $('line-p').textContent = (pct >= 1 ? '> 100' : fmt(pct * 100, pct < 0.1 ? 1 : 0)) + tr(' %', '%');
+    $('line-pw').textContent = (loss >= 1e6 ? fmt(loss / 1e6, loss >= 1e8 ? 0 : 1) + ' MW' : thousands(loss / 1e3) + ' kW') + tr(' en chaleur', ' as heat');
     $('line-d').textContent = fmt(delivered / 1e6, 1) + ' MW';
     $('line-p').classList.toggle('bad', pct > 0.1);
     $('line-d').classList.toggle('bad', pct > 0.1);
@@ -621,9 +638,9 @@
     cables.setAttribute('stroke-width', (3 + clamp(pct / 0.4, 0, 1) * 2).toFixed(1));
     var ref = 3 * R_KM * L * Math.pow(P / (Math.sqrt(3) * 110e3 * COSPHI), 2);
     var msg;
-    if (pct >= 1) msg = 'Impossible en pratique : toute la puissance partirait en chaleur dans les câbles.';
-    else if (+uIn.value === 110) msg = 'À 110 kV, les pertes restent faibles : c’est pour cela qu’on transporte en haute tension.';
-    else msg = 'Pertes ' + fmt(loss / ref, loss / ref < 10 ? 1 : 0) + ' fois plus élevées qu’à 110 kV : elles varient comme 1 / U².';
+    if (pct >= 1) msg = tr('Impossible en pratique : toute la puissance partirait en chaleur dans les câbles.', 'Impossible in practice: all the power would be lost as heat in the cables.');
+    else if (+uIn.value === 110) msg = tr('À 110 kV, les pertes restent faibles : c’est pour cela qu’on transporte en haute tension.', 'At 110 kV, losses stay low: that is why power is transmitted at high voltage.');
+    else msg = tr('Pertes ', 'Losses ') + fmt(loss / ref, loss / ref < 10 ? 1 : 0) + tr(' fois plus élevées qu’à 110 kV : elles varient comme 1 / U².', ' times higher than at 110 kV: they scale as 1 / U².');
     $('line-msg').textContent = msg;
   }
   uIn.addEventListener('input', updateLine);
@@ -640,8 +657,8 @@
     $('probe-b-dot').setAttribute('cx', x); $('probe-b-dot').setAttribute('cy', y);
     $('dist-v').textContent = toNeutral ? '230 V' : '400 V';
     $('dist-msg').textContent = toNeutral
-      ? 'L1 – N : tension simple, 230 V. C’est la tension de vos prises.'
-      : 'L1 – L2 : tension composée, 400 V, réservée aux gros équipements triphasés.';
+      ? tr('L1 – N : tension simple, 230 V. C’est la tension de vos prises.', 'L1 – N: phase-to-neutral voltage, 230 V. That is the voltage at your sockets.')
+      : tr('L1 – L2 : tension composée, 400 V, réservée aux gros équipements triphasés.', 'L1 – L2: line-to-line voltage, 400 V, used by large three-phase equipment.');
   }
   pp.addEventListener('click', function () { setProbe(false); });
   pn.addEventListener('click', function () { setProbe(true); });
